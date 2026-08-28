@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+*.log
+
+# Build outputs
+dist/
+dist-electron/
+release/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vite
+.vite/
+
+# Electron
+# (keep any local electron cache out)
+
+# Editor
+.vscode/
+.idea/
+
+# Local data / secrets
+*.local
+.env
+.env.*

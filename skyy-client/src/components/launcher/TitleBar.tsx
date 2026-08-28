@@ -1,23 +1,35 @@
 import React from 'react'
 import { Minus, Square, X } from 'lucide-react'
 
+import logoImage from '../../img/logo.png'
+
 export function TitleBar() {
   return (
     <div
-      className="h-8 flex items-center justify-between px-0 bg-[#050505] border-b border-skyy-border select-none shrink-0"
+      className="h-12 flex items-center justify-between bg-[#000000] border-b border-skyy-border select-none shrink-0 overflow-visible"
       style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
     >
+      {/* Logo y nombre */}
       <div
-        className="flex items-center gap-2 px-4"
+        className="flex items-center gap-3 px-4 h-full"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        <div className="w-4 h-4 rounded bg-skyy-gradient flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-sm bg-white/80" />
+        {/* Logo grande */}
+        <div className="relative z-10 w-12 h-12 flex items-center justify-center shrink-0">
+          <img
+            src={logoImage}
+            alt="Skyy Client Logo"
+            className="w-full h-full object-contain"
+          />
         </div>
-        <span className="text-xs font-semibold tracking-wide text-skyy-muted font-minecraft">
-          SKYY CLIENT
+
+        {/* Nombre */}
+        <span className="text-xl font-bold tracking-wider text-skyy-text font-minecraft leading-none">
+          SKYYCLIENT
         </span>
       </div>
+
+      {/* Botones de ventana */}
       <div
         className="flex items-center h-full"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
@@ -25,9 +37,11 @@ export function TitleBar() {
         <TitleBtn onClick={() => window.skyy.minimize()}>
           <Minus size={14} strokeWidth={2} />
         </TitleBtn>
+
         <TitleBtn onClick={() => window.skyy.maximize()}>
           <Square size={11} strokeWidth={2} />
         </TitleBtn>
+
         <TitleBtn
           onClick={() => window.skyy.close()}
           className="hover:bg-rose-500 hover:text-white"
@@ -52,7 +66,8 @@ function TitleBtn({
     <button
       onClick={onClick}
       className={[
-        'h-8 w-11 flex items-center justify-center transition-colors text-skyy-muted hover:text-white hover:bg-white/5',
+        'h-12 w-12 flex items-center justify-center transition-colors',
+        'text-skyy-muted hover:text-white hover:bg-white/5',
         className,
       ].join(' ')}
     >

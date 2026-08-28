@@ -60,22 +60,22 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Banner */}
-      <div className="relative w-full h-64 sm:h-72 md:h-80 shrink-0 overflow-hidden bg-[#0a0a0a]">
-        {/* Gradient background simulating Minecraft landscape */}
+      {/* Banner con mayor altura incrementada */}
+      <div className="relative w-full h-[350px] sm:h-[400px] md:h-[500px] shrink-0 overflow-hidden bg-[#000000]">
+        {/* Gradient background with purple, black and pink tones */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, #1a0030 0%, #0d001a 30%, #0a1628 50%, #1a3a1a 70%, #0a2a0a 100%)',
+              'linear-gradient(180deg, #1f0036 0%, #0d001a 35%, #140024 65%, #050505 100%)',
           }}
         />
-        {/* Sun/glow effect */}
+        {/* Sun/glow effect with enhanced pink and purple tones */}
         <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full opacity-40"
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full opacity-50 blur-2xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(240,0,240,0.3) 0%, rgba(128,0,240,0.1) 40%, transparent 70%)',
+              'radial-gradient(circle, rgba(255,100,200,0.35) 0%, rgba(140,0,240,0.25) 50%, transparent 75%)',
           }}
         />
         {/* Grid overlay for pixel feel */}
@@ -87,79 +87,65 @@ export default function Home() {
             backgroundSize: '24px 24px',
           }}
         />
-        {/* Title overlay */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-          <h1 className="font-minecraft text-4xl sm:text-5xl md:text-6xl text-skyy-text tracking-wider text-center drop-shadow-[0_0_30px_rgba(128,0,240,0.4)]">
-            MINECRAFT
-          </h1>
+        {/* Controls container (centered since the title was removed) */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 gap-5">
+          {/* Play button */}
+          <button
+            onClick={handlePlay}
+            className="px-12 py-3.5 rounded-lg bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%] text-white font-bold text-lg tracking-wide transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow active:translate-y-0 shadow-lg"
+          >
+            <div className="flex items-center gap-2.5">
+              <PlayIcon size={20} fill="currentColor" />
+              JUGAR
+            </div>
+          </button>
+
+          {/* Version and Profile selects right below the Play button, larger */}
+          <div className="flex items-center gap-3">
+            <div className="w-[210px]">
+              <select
+                value={selectedVersion}
+                onChange={(e) => setSelectedVersion(e.target.value)}
+                className="w-full bg-skyy-surface/95 backdrop-blur-sm border border-skyy-border rounded-lg px-4 py-3 text-sm font-medium text-skyy-text focus:outline-none focus:border-skyy-violet/50 transition-colors shadow-lg cursor-pointer"
+              >
+                {availableVersions.length === 0 ? (
+                  <option value="">Cargando...</option>
+                ) : (
+                  availableVersions.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.id}
+                      {installedIds.includes(v.id) ? ' (instalado)' : ''}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div className="w-[210px]">
+              <select
+                value={selectedProfile}
+                onChange={(e) => setSelectedProfile(e.target.value)}
+                className="w-full bg-skyy-surface/95 backdrop-blur-sm border border-skyy-border rounded-lg px-4 py-3 text-sm font-medium text-skyy-text focus:outline-none focus:border-skyy-violet/50 transition-colors shadow-lg cursor-pointer"
+              >
+                {profiles.length === 0 ? (
+                  <option value="">Sin perfiles</option>
+                ) : (
+                  profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
         </div>
         {/* Bottom fade */}
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#080808] to-transparent" />
       </div>
 
-      {/* Controls bar */}
-      <div className="flex items-center gap-4 px-6 py-4 -mt-6 relative z-10">
-        {/* Version select */}
-        <div className="flex-1 max-w-[220px]">
-          <label className="block text-[11px] font-semibold text-skyy-muted uppercase tracking-wider mb-1.5">
-            Version
-          </label>
-          <div className="relative">
-            <select
-              value={selectedVersion}
-              onChange={(e) => setSelectedVersion(e.target.value)}
-              className="w-full bg-skyy-surface border border-skyy-border rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 transition-colors"
-            >
-              {availableVersions.length === 0 ? (
-                <option value="">Cargando...</option>
-              ) : (
-                availableVersions.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.id}
-                    {installedIds.includes(v.id) ? ' (instalado)' : ''}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-        </div>
-
-        {/* Profile select */}
-        <div className="flex-1 max-w-[220px]">
-          <label className="block text-[11px] font-semibold text-skyy-muted uppercase tracking-wider mb-1.5">
-            Perfil
-          </label>
-          <select
-            value={selectedProfile}
-            onChange={(e) => setSelectedProfile(e.target.value)}
-            className="w-full bg-skyy-surface border border-skyy-border rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 transition-colors"
-          >
-            {profiles.length === 0 ? (
-              <option value="">Sin perfiles</option>
-            ) : (
-              profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
-
-        {/* Play button */}
-        <button
-          onClick={handlePlay}
-          className="flex-shrink-0 px-10 py-3 mt-4 rounded-lg bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%] text-white font-bold text-base tracking-wide transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow active:translate-y-0"
-        >
-          <div className="flex items-center gap-2">
-            <PlayIcon size={18} fill="currentColor" />
-            JUGAR
-          </div>
-        </button>
-      </div>
-
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 pb-6">
+      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* News */}
           <div className="lg:col-span-2">

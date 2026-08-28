@@ -12,7 +12,57 @@ let cacheTime = 0
 const CACHE_TTL = 10 * 60 * 1000 // 10 minutes
 
 export function getMinecraftDir(): string {
-  return path.join(app.getPath('userData'), 'game')
+  const dir = path.join(app.getPath('appData'), '.skyyclient', 'game')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getSkyyClientDir(): string {
+  const dir = path.join(app.getPath('appData'), '.skyyclient')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getModsDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'mods')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getModpacksDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'modpacks')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getReshadeDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'reshade')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getResourcePacksDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'resourcepacks')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getSavesDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'saves')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getScreenshotsDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'screenshots')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export function getLogsDir(): string {
+  const dir = path.join(getSkyyClientDir(), 'logs')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
 }
 
 export function getVersionsDir(): string {

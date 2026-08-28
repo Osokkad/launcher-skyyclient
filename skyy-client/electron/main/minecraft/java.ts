@@ -77,6 +77,8 @@ function probe(javaPath: string): number | null {
   }
 }
 
+export { probe }
+
 function buildJavaInfo(found: FoundJava): JavaInfo {
   return {
     path: found.javaPath,

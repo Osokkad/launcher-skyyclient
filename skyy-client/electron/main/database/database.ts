@@ -7,7 +7,8 @@ let db: Database.Database | null = null
 
 function getDb(): Database.Database {
   if (!db) {
-    const dir = app.getPath('userData')
+    const dir = path.join(app.getPath('appData'), '.skyyclient')
+    require('node:fs').mkdirSync(dir, { recursive: true })
     db = new Database(path.join(dir, 'skyy-client.db'))
     init(db)
   }
@@ -45,7 +46,7 @@ export function getSettings(): LauncherSettings {
     memory: 4,
     autoLogin: true,
     closeBehavior: 'minimize',
-    resolution: { width: 1366, height: 768 },
+    resolution: { width: 1920, height: 1080 },
     gameDir: '',
   }
 
@@ -92,7 +93,7 @@ export function getProfiles(): MinecraftProfile[] {
     jvmArgs: row.jvm_args ? (JSON.parse(String(row.jvm_args)) as string[]) : [],
     resolution: row.resolution
       ? (JSON.parse(String(row.resolution)) as { width: number; height: number })
-      : { width: 1366, height: 768 },
+      : { width: 1920, height: 1080 },
     mods: row.mods ? (JSON.parse(String(row.mods)) as string[]) : [],
     javaPath: row.java_path ? String(row.java_path) : undefined,
     created: String(row.created),

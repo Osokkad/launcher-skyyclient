@@ -23,6 +23,19 @@ export interface JavaInfo {
   detected: boolean
 }
 
+export interface JavaRuntime {
+  major: number
+  path: string
+  javaExe: string
+  home: string
+  name: string
+}
+
+export interface JavaRuntimeStatus {
+  runtimes: JavaRuntime[]
+  systemRuntimes: Array<{ major: number; path: string }>
+}
+
 export interface NewsItem {
   id: string
   title: string
@@ -73,7 +86,7 @@ export interface DownloadTask {
   total: number
   status: 'queued' | 'downloading' | 'paused' | 'completed' | 'error' | 'cancelled'
   speed: number
-  category: 'libraries' | 'assets' | 'client' | 'version' | 'modpack' | 'launcher'
+  category: 'libraries' | 'assets' | 'client' | 'version' | 'modpack' | 'launcher' | 'java'
 }
 
 export interface LogEntry {
@@ -90,4 +103,4 @@ export interface LauncherUpdate {
   changelog?: string
 }
 
-export type Page = 'home' | 'play' | 'versions' | 'mods' | 'installations' | 'news' | 'settings' | 'account' | 'downloads' | 'console'
+export type Page = 'home' | 'play' | 'versions' | 'mods' | 'installations' | 'news' | 'novedades' | 'shop' | 'forum' | 'settings' | 'account' | 'downloads' | 'console'

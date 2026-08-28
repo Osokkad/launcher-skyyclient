@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Play as PlayIcon, User, Layers, Coffee, FolderCog, ChevronRight, ArrowLeft } from 'lucide-react'
+import { Play as PlayIcon, User, Layers, Coffee, FolderCog, ChevronRight, ArrowLeft, Square } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,7 @@ export default function Play() {
   const installedVersions = useSkyyStore((s) => s.installedVersions)
   const java = useSkyyStore((s) => s.java)
   const setAccount = useSkyyStore((s) => s.setAccount)
+  const gameRunning = useSkyyStore((s) => s.gameRunning)
 
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(
     profiles[0]?.id ?? null
@@ -32,6 +33,11 @@ export default function Play() {
     if (!account) {
       toast.info('Inicia sesión', 'Necesitas una cuenta de Microsoft para jugar.')
       navigate('/account')
+      return
+    }
+    // If the game is already running, stop it
+    if (gameRunning) {
+      await window.skyy.stopGame()
       return
     }
     if (!selectedProfile) {
@@ -113,10 +119,7 @@ export default function Play() {
         <GlassPanel className="p-6 lg:col-span-2">
           {!selectedProfile ? (
             <div className="text-center py-16">
-              <p className="text-skyy-muted">Selecciona o crea un perfil para jugar.</p>
-              <Button className="mt-4" onClick={() => navigate('/installations')}>
-                Crear perfil
-              </Button>
+              <p className="text-skyy-muted">Selecciona un perfil para jugar.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-5">
@@ -179,16 +182,23 @@ export default function Play() {
                   'group w-full flex items-center justify-center gap-3 px-8 py-5 rounded-2xl',
                   'bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%]',
                   'text-white font-bold text-xl transition-all duration-300',
-                  isInstalled && account
+                  isInstalled && account && !gameRunning
                     ? 'shadow-glow hover:shadow-glow-violet hover:-translate-y-1'
-                    : 'opacity-40 cursor-not-allowed',
+                    : gameRunning
+                      ? 'shadow-glow hover:shadow-glow-violet hover:-translate-y-1'
+                      : 'opacity-40 cursor-not-allowed',
                   launching ? 'animate-pulse' : '',
                 ].join(' ')}
               >
                 {launching ? (
                   <>
                     <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    LANZANDO...
+                    INICIANDO...
+                  </>
+                ) : gameRunning ? (
+                  <>
+                    <Square size={24} fill="currentColor" />
+                    DETENER
                   </>
                 ) : (
                   <>

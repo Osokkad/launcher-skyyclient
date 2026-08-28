@@ -125,7 +125,15 @@ export async function downloadFile(
       if (done) break
 
       received += value.byteLength
-      fileStream.write(Buffer.from(value))
+      if (!fileStream.write(Buffer.from(value))) {
+        await new Promise<void>((resolve) => {
+          fileStream.once('drain', resolve)
+        })
+        task.current = received
+        task.total = total
+        notify(task)
+        options.onProgress?.(received, total)
+      }
 
       const now = Date.now()
       if (now - lastChunkTime >= 500) {
@@ -140,11 +148,16 @@ export async function downloadFile(
       }
     }
 
-    fileStream.end()
     task.current = received
     task.total = total
-    task.status = 'completed'
     task.speed = 0
+    // Await the stream flushing to disk before the caller reads the file.
+    await new Promise<void>((resolve, reject) => {
+      fileStream.once('finish', resolve)
+      fileStream.once('error', reject)
+      fileStream.end()
+    })
+    task.status = 'completed'
     abortControllers.delete(taskId)
     notify(task)
   } catch (error) {

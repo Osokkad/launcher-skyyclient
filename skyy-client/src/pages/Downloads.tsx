@@ -14,6 +14,7 @@ const CATEGORY_COLORS: Record<string, { variant: 'info' | 'success' | 'warning' 
   version: { variant: 'warning', label: 'Versión' },
   modpack: { variant: 'info', label: 'Modpack' },
   launcher: { variant: 'neutral', label: 'Launcher' },
+  java: { variant: 'warning', label: 'Java' },
 }
 
 export default function Downloads() {

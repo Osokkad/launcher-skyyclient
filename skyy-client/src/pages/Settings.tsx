@@ -1,32 +1,106 @@
-import React, { useState } from 'react'
-import { RefreshCw, FolderOpen, Coffee, Gamepad2, Database } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { RefreshCw, Coffee, Database, Monitor, Check, AlertTriangle, Download, Loader2, FolderOpen, Trash2 } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
-import { RamSlider } from '@/components/minecraft/ProfileForm'
 import { toast } from '@/store/toast'
-import type { LauncherSettings } from '@/types'
+import type { LauncherSettings, JavaRuntime } from '@/types'
+
+const RESOLUTIONS = [
+  { w: 854, h: 480, label: '854 × 480 (SD)' },
+  { w: 1280, h: 720, label: '1280 × 720 (HD)' },
+  { w: 1366, h: 768, label: '1366 × 768' },
+  { w: 1600, h: 900, label: '1600 × 900' },
+  { w: 1920, h: 1080, label: '1920 × 1080 (Full HD)' },
+  { w: 2560, h: 1440, label: '2560 × 1440 (2K)' },
+  { w: 3840, h: 2160, label: '3840 × 2160 (4K)' },
+]
+
+// The Java runtimes Minecraft actually needs, and the launcher can auto-install.
+const JAVA_RUNTIMES: Array<{ major: number; label: string; desc: string }> = [
+  { major: 8, label: 'Java 8', desc: 'Para Minecraft 1.8 - 1.16' },
+  { major: 17, label: 'Java 17', desc: 'Para Minecraft 1.17+ (actual)' },
+  { major: 21, label: 'Java 21', desc: 'Para Minecraft 1.20.5+' },
+]
 
 export default function Settings() {
   const settings = useSkyyStore((s) => s.settings)
   const setSettings = useSkyyStore((s) => s.setSettings)
-  const java = useSkyyStore((s) => s.java)
-  const setJava = useSkyyStore((s) => s.setJava)
+  const installedVersions = useSkyyStore((s) => s.installedVersions)
+  const setInstalledVersions = useSkyyStore((s) => s.setInstalledVersions)
 
   const [memory, setMemory] = useState(settings?.memory ?? 4)
-  const [resW, setResW] = useState(settings?.resolution.width ?? 1366)
-  const [resH, setResH] = useState(settings?.resolution.height ?? 768)
-  const [theme, setTheme] = useState(settings?.theme ?? 'sky')
-  const [autoLogin, setAutoLogin] = useState(settings?.autoLogin ?? true)
+  const [resW, setResW] = useState(settings?.resolution.width ?? 1920)
+  const [resH, setResH] = useState(settings?.resolution.height ?? 1080)
   const [saving, setSaving] = useState(false)
+
+  const [systemRam, setSystemRam] = useState<number>(16)
+  const [systemRes, setSystemRes] = useState<{ width: number; height: number }>({ width: 1920, height: 1080 })
+
+  const [bundled, setBundled] = useState<JavaRuntime[]>([])
+  const [systemJava, setSystemJava] = useState<Array<{ major: number; path: string }>>([])
+  const [downloading, setDownloading] = useState<number | null>(null)
+  const [deletingVersion, setDeletingVersion] = useState<string | null>(null)
+  const [deletingAll, setDeletingAll] = useState(false)
+
+  useEffect(() => {
+    void detectSystemInfo()
+    void refreshJava()
+  }, [])
+
+  const refreshJava = async () => {
+    try {
+      const status = await window.skyy.getJavaRuntimes()
+      setBundled(status.runtimes)
+      setSystemJava(status.systemRuntimes)
+    } catch {
+      // ignore
+    }
+  }
+
+  const detectSystemInfo = async () => {
+    try {
+      const ram = await window.skyy.getSystemRam()
+      setSystemRam(ram.totalGB)
+      if (!settings?.memory) setMemory(Math.min(8, Math.floor(ram.totalGB / 2)))
+    } catch {
+      // fallback
+    }
+    try {
+      const res = await window.skyy.getSystemResolution()
+      setSystemRes({ width: res.width, height: res.height })
+      if (!settings?.resolution) {
+        setResW(res.width)
+        setResH(res.height)
+      }
+    } catch {
+      // fallback
+    }
+  }
+
+  const handleDownloadJava = async (major: number) => {
+    if (downloading !== null) return
+    setDownloading(major)
+    try {
+      const runtime = await window.skyy.ensureJavaRuntime(major)
+      if (runtime) {
+        toast.success('Java instalado', `${runtime.name} listo`)
+      } else {
+        toast.error('No se pudo instalar Java', 'Revisa tu conexión a internet')
+      }
+    } catch {
+      toast.error('Error al instalar Java')
+    } finally {
+      setDownloading(null)
+      await refreshJava()
+    }
+  }
 
   const handleSave = async () => {
     setSaving(true)
     const patch: Partial<LauncherSettings> = {
       memory,
       resolution: { width: resW, height: resH },
-      theme,
-      autoLogin,
     }
     const updated = await window.skyy.setSettings(patch)
     setSettings(updated)
@@ -34,12 +108,62 @@ export default function Settings() {
     toast.success('Ajustes guardados')
   }
 
-  const handleDetectJava = async () => {
-    const result = await window.skyy.detectJava()
-    setJava(result)
-    if (result) toast.success('Java detectado', `Java ${result.version}`)
-    else toast.warning('Java no encontrado', 'No se pudo detectar Java en tu sistema')
+  const refreshVersions = async () => {
+    try {
+      const list = await window.skyy.getInstalledVersions()
+      setInstalledVersions(list)
+    } catch {
+      // ignore
+    }
   }
+
+  const installedIds = installedVersions
+    .filter((v) => v.installed)
+    .map((v) => v.id)
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+
+  const handleDeleteVersion = async (id: string) => {
+    if (!window.confirm(`¿Eliminar la versión ${id}?`)) return
+    setDeletingVersion(id)
+    try {
+      await window.skyy.uninstallVersion(id)
+      toast.success('Versión eliminada', id)
+      await refreshVersions()
+    } catch {
+      toast.error('No se pudo eliminar', id)
+    } finally {
+      setDeletingVersion(null)
+    }
+  }
+
+  const handleDeleteAll = async () => {
+    if (installedIds.length === 0) return
+    if (
+      !window.confirm(
+        `¿Eliminar todas las versiones instaladas (${installedIds.length})? Esta acción borra sus archivos del juego.`
+      )
+    )
+      return
+    setDeletingAll(true)
+    try {
+      for (const id of installedIds) {
+        await window.skyy.uninstallVersion(id)
+      }
+      toast.success('Versiones eliminadas', `${installedIds.length} instalaciones borradas`)
+      await refreshVersions()
+    } catch {
+      toast.error('No se pudieron eliminar todas las versiones')
+    } finally {
+      setDeletingAll(false)
+    }
+  }
+
+  const maxRam = Math.min(16, Math.floor(systemRam * 0.75))
+  const recommendedRam = Math.min(8, Math.floor(systemRam / 2))
+
+  const filteredResolutions = RESOLUTIONS.filter(
+    (r) => r.w <= systemRes.width && r.h <= systemRes.height
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,51 +175,157 @@ export default function Settings() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Java */}
+        {/* Java runtime manager */}
         <GlassPanel className="p-5">
           <div className="flex items-center gap-2 mb-4">
             <Coffee size={18} className="text-skyy-violet" />
-            <h3 className="text-sm font-semibold text-skyy-text">Java Manager</h3>
+            <h3 className="text-sm font-semibold text-skyy-text">Java</h3>
+            <span className="text-[10px] text-skyy-muted ml-auto">El launcher baja el Java que pide cada versión automáticamente</span>
           </div>
 
           <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
-            {java ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-skyy-muted">Installación detectada</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-                <div className="text-lg font-bold text-skyy-text mt-1">Java {java.version}</div>
-                <div className="text-xs text-skyy-muted break-all mt-1 font-mono">{java.path}</div>
-              </>
+            <div className="text-xs text-skyy-muted mb-2">Instalados en el launcher</div>
+            {bundled.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {bundled.map((r) => (
+                  <div
+                    key={r.major}
+                    className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5"
+                  >
+                    <Check size={14} className="text-emerald-400" />
+                    <span className="text-xs font-bold text-skyy-text">{r.name}</span>
+                  </div>
+                ))}
+              </div>
             ) : (
-              <div className="text-center py-6 text-skyy-muted text-sm">
-                No se ha detectado Java
+              <div className="flex items-center gap-2 text-xs text-skyy-muted">
+                <AlertTriangle size={14} className="text-amber-400" />
+                Ninguno instalado todavía. Descargalos abajo o se bajarán solos al jugar.
               </div>
             )}
           </div>
 
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              icon={<RefreshCw size={14} />}
-              onClick={() => void handleDetectJava()}
-            >
-              Detectar de nuevo
-            </Button>
+          <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
+            <div className="text-xs text-skyy-muted mb-2">Java del sistema</div>
+            {systemJava.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                {systemJava.map((j, i) => (
+                  <div key={i} className="flex items-center gap-2 text-xs text-skyy-text">
+                    <span className="font-bold">Java {j.major}</span>
+                    <span className="text-[10px] text-skyy-muted truncate font-mono">{j.path}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-skyy-muted">No se encontró Java en el sistema.</div>
+            )}
+          </div>
+
+          <div className="text-xs text-skyy-muted mb-2">Descargar Java (necesario para jugar)</div>
+          <div className="flex flex-col gap-2">
+            {JAVA_RUNTIMES.map((j) => {
+              const installed = bundled.some((b) => b.major === j.major)
+              return (
+                <div
+                  key={j.major}
+                  className="flex items-center justify-between rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-skyy-text">{j.label}</div>
+                    <div className="text-[10px] text-skyy-muted">{j.desc}</div>
+                  </div>
+                  {installed ? (
+                    <span className="flex items-center gap-1 text-[11px] text-emerald-400">
+                      <Check size={13} /> Instalado
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={downloading === j.major ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                      onClick={() => void handleDownloadJava(j.major)}
+                      disabled={downloading !== null}
+                    >
+                      {downloading === j.major ? 'Descargando...' : 'Descargar'}
+                    </Button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="mt-3 flex">
             <Button
               size="sm"
               variant="ghost"
-              icon={<FolderOpen size={14} />}
-              onClick={async () => {
-                const chosen = await window.skyy.detectJava()
-                setJava(chosen)
-              }}
+              icon={<RefreshCw size={13} />}
+              onClick={() => void refreshJava()}
             >
-              Ruta personalizada
+              Refrescar
             </Button>
           </div>
+        </GlassPanel>
+
+        {/* Installed versions */}
+        <GlassPanel className="p-5 lg:col-span-2">
+          <div className="flex items-center gap-2 mb-4">
+            <FolderOpen size={18} className="text-skyy-violet" />
+            <h3 className="text-sm font-semibold text-skyy-text">Versiones instaladas</h3>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto"
+              icon={<RefreshCw size={13} />}
+              onClick={() => void refreshVersions()}
+            >
+              Refrescar
+            </Button>
+          </div>
+
+          {installedIds.length === 0 ? (
+            <div className="rounded-xl bg-white/[0.03] p-6 text-center text-sm text-skyy-muted">
+              No tienes versiones instaladas aun. Bajalas desde la pantalla de inicio.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1.5 mb-4">
+                {installedIds.map((id) => (
+                  <div
+                    key={id}
+                    className="flex items-center gap-3 rounded-lg bg-white/[0.03] border border-white/5 px-3 py-2"
+                  >
+                    <span className="flex-1 truncate text-sm text-skyy-text">{id}</span>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      icon={deletingVersion === id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                      onClick={() => void handleDeleteVersion(id)}
+                      disabled={deletingVersion !== null || deletingAll}
+                    >
+                      {deletingVersion === id ? 'Eliminando...' : 'Eliminar'}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-rose-500/5 border border-rose-500/20 px-4 py-3">
+                <div>
+                  <div className="text-xs font-semibold text-rose-300">Eliminar todas las versiones</div>
+                  <div className="text-[10px] text-skyy-muted">
+                    Borra las {installedIds.length} versiones instaladas y sus archivos del juego.
+                  </div>
+                </div>
+                <Button
+                  variant="danger"
+                  icon={deletingAll ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  onClick={() => void handleDeleteAll()}
+                  disabled={deletingAll}
+                >
+                  {deletingAll ? 'Eliminando...' : 'Eliminar todas'}
+                </Button>
+              </div>
+            </>
+          )}
         </GlassPanel>
 
         {/* Memory */}
@@ -104,62 +334,79 @@ export default function Settings() {
             <Database size={18} className="text-skyy-magenta" />
             <h3 className="text-sm font-semibold text-skyy-text">Memoria RAM</h3>
           </div>
-          <RamSlider value={memory} onChange={setMemory} />
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <MiniGauge label="Min" value="2 GB" />
-            <MiniGauge label="Recomendado" value="8 GB" highlight />
-            <MiniGauge label="Max seguro" value="16 GB" />
+
+          <div className="rounded-xl bg-white/[0.03] p-3 mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-skyy-muted">Sistema detectado</span>
+              <span className="text-xs font-bold text-skyy-text">{systemRam} GB</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-skyy-gradient transition-all"
+                style={{ width: `${Math.min(100, (memory / systemRam) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="mb-3">
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-skyy-muted">Asignar al juego</span>
+              <span className="font-bold text-skyy-text">{memory} GB</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={maxRam}
+              step={1}
+              value={memory}
+              onChange={(e) => setMemory(Number(e.target.value))}
+              className="w-full accent-skyy-violet"
+            />
+            <div className="flex justify-between text-[10px] text-skyy-muted mt-1">
+              <span>2 GB</span>
+              <span>Recomendado: {recommendedRam} GB</span>
+              <span>{maxRam} GB</span>
+            </div>
           </div>
         </GlassPanel>
 
         {/* Resolution */}
-        <GlassPanel className="p-5">
+        <GlassPanel className="p-5 lg:col-span-2">
           <div className="flex items-center gap-2 mb-4">
-            <Gamepad2 size={18} className="text-skyy-violet" />
+            <Monitor size={18} className="text-skyy-violet" />
             <h3 className="text-sm font-semibold text-skyy-text">Resolución del juego</h3>
           </div>
-          <select
-            value={`${resW}x${resH}`}
-            onChange={(e) => {
-              const [w, h] = e.target.value.split('x').map(Number)
-              setResW(w)
-              setResH(h)
-            }}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
-          >
-            <option value="854x480">854 × 480</option>
-            <option value="1280x720">1280 × 720</option>
-            <option value="1366x768">1366 × 768</option>
-            <option value="1600x900">1600 × 900</option>
-            <option value="1920x1080">1920 × 1080</option>
-          </select>
-        </GlassPanel>
 
-        {/* Appearance & behavior */}
-        <GlassPanel className="p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="w-3 h-3 rounded-full bg-skyy-gradient" />
-            <h3 className="text-sm font-semibold text-skyy-text">Apariencia y comportamiento</h3>
-          </div>
-          <div className="space-y-4">
-            <ToggleRow
-              label="Inicio de sesión automático"
-              checked={autoLogin}
-              onChange={setAutoLogin}
-            />
-            <div>
-              <label className="block text-xs font-semibold text-skyy-muted mb-1.5 uppercase tracking-wider">
-                Tema
-              </label>
-              <select
-                value={theme}
-                onChange={(e) => setTheme(e.target.value as LauncherSettings['theme'])}
-                className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
-              >
-                <option value="sky">SKYY Sky</option>
-                <option value="dark">Oscuro</option>
-              </select>
+          <div className="rounded-xl bg-white/[0.03] p-3 mb-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-skyy-muted">Pantalla detectada</span>
+              <span className="text-xs font-bold text-skyy-text">{systemRes.width} × {systemRes.height}</span>
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {filteredResolutions.map((r) => {
+              const isSelected = resW === r.w && resH === r.h
+              const isNative = r.w === systemRes.width && r.h === systemRes.height
+              return (
+                <button
+                  key={`${r.w}x${r.h}`}
+                  onClick={() => { setResW(r.w); setResH(r.h) }}
+                  className={`relative p-3 rounded-xl text-left transition-all ${
+                    isSelected
+                      ? 'bg-skyy-violet/20 border border-skyy-violet/50 text-skyy-text'
+                      : 'bg-white/[0.03] border border-white/5 text-skyy-muted hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <div className="text-sm font-bold">{r.w} × {r.h}</div>
+                  {isNative && (
+                    <span className="absolute top-2 right-2 text-[8px] px-1 py-0.5 rounded bg-skyy-violet/30 text-violet-300">
+                      NATIVA
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
         </GlassPanel>
       </div>
@@ -169,48 +416,6 @@ export default function Settings() {
           Guardar cambios
         </Button>
       </div>
-    </div>
-  )
-}
-
-function MiniGauge({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className={`rounded-lg p-2 ${highlight ? 'bg-skyy-gradient/20 border border-skyy-violet/30' : 'bg-white/[0.02]'}`}>
-      <div className={`text-[9px] uppercase tracking-wider ${highlight ? 'text-skyy-violet' : 'text-skyy-muted'}`}>
-        {label}
-      </div>
-      <div className="text-sm font-bold text-skyy-text">{value}</div>
-    </div>
-  )
-}
-
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-skyy-text">{label}</span>
-      <button
-        onClick={() => onChange(!checked)}
-        className={[
-          'w-10 h-5 rounded-full relative transition-colors',
-          checked ? 'bg-skyy-violet' : 'bg-white/10',
-        ].join(' ')}
-      >
-        <span
-          className={[
-            'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all',
-            checked ? 'left-5.5' : 'left-0.5',
-          ].join(' ')}
-          style={{ left: checked ? '22px' : '2px' }}
-        />
-      </button>
     </div>
   )
 }

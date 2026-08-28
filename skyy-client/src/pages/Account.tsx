@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, Shield, KeyRound, RefreshCw, LogOut, ExternalLink, CheckCircle2, Sparkles } from 'lucide-react'
+import { User, KeyRound, LogOut, WifiOff, Sparkles, ArrowRight } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
@@ -10,23 +10,26 @@ import { toast } from '@/store/toast'
 export default function Account() {
   const navigate = useNavigate()
   const account = useSkyyStore((s) => s.account)
-  const setAccount = useSkyyStore((s) => s.setAccount)
   const logout = useSkyyStore((s) => s.logout)
-  const [loading, setLoading] = useState(false)
+  const loginOffline = useSkyyStore((s) => s.loginOffline)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
-  const handleLogin = async () => {
-    setLoading(true)
-    try {
-      const result = await window.skyy.microsoftLogin()
-      if (result) {
-        setAccount(result)
-        toast.success('Iniciaste sesión', `Bienvenido, ${result.username}`)
-      }
-    } catch (error) {
-      toast.error('Error de sesión', error instanceof Error ? error.message : 'No se pudo iniciar sesión')
-    } finally {
-      setLoading(false)
+  const handleOfflineLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = name.trim()
+    setError(null)
+    if (trimmed.length < 3 || trimmed.length > 16) {
+      setError('El nombre debe tener entre 3 y 16 caracteres.')
+      return
     }
+    if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
+      setError('Solo letras, números y guion bajo.')
+      return
+    }
+    loginOffline(trimmed)
+    toast.success('Sesión offline activa', `Jugando como ${trimmed}`)
+    navigate('/')
   }
 
   const handleLogout = async () => {
@@ -40,7 +43,7 @@ export default function Account() {
         <h1 className="text-2xl font-bold font-display text-skyy-text tracking-wide">
           CUENTA
         </h1>
-        <p className="text-sm text-skyy-muted mt-1">Gestiona tu sesión de Microsoft</p>
+        <p className="text-sm text-skyy-muted mt-1">Tu perfil de juego offline</p>
       </div>
 
       {account ? (
@@ -56,8 +59,8 @@ export default function Account() {
             </div>
             <h2 className="text-xl font-bold text-skyy-text font-display">{account.username}</h2>
             <div className="flex items-center gap-2 mt-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <Badge variant="success">Sesión activa</Badge>
+              <WifiOff size={12} className="text-skyy-muted" />
+              <Badge variant="success">Modo offline</Badge>
             </div>
             <p className="text-xs text-skyy-muted mt-3 font-mono break-all">
               UUID: {account.uuid}
@@ -76,58 +79,52 @@ export default function Account() {
               <DetailRow icon={<User size={16} />} label="Nombre de jugador" value={account.username} />
               <DetailRow icon={<KeyRound size={16} />} label="UUID" value={account.uuid} mono />
               <DetailRow
-                icon={<Shield size={16} />}
+                icon={<WifiOff size={16} />}
                 label="Autenticación"
-                value="Microsoft (OAuth seguro)"
+                value="Offline (sin cuenta Microsoft)"
               />
-              <DetailRow
-                icon={<CheckCircle2 size={16} />}
-                label="Estado"
-                value="Autenticado"
-                accent="text-emerald-300"
-              />
-              {account.expiresAt && (
-                <DetailRow
-                  icon={<RefreshCw size={16} />}
-                  label="Expira el"
-                  value={new Date(account.expiresAt).toLocaleString()}
-                />
-              )}
             </div>
 
             <div className="mt-6 rounded-xl bg-skyy-gradient/10 border border-skyy-violet/20 p-4 flex items-start gap-3">
               <Sparkles size={18} className="text-skyy-violet shrink-0 mt-0.5" />
               <p className="text-xs text-skyy-muted leading-relaxed">
-                SKYY CLIENT nunca almacena ni solicita tu contraseña de Microsoft.
-                La autenticación se realiza mediante OAuth seguro, y solo se guardan
-                los tokens de sesión de forma local y cifrada.
+                El modo offline (como TLauncher) te deja jugar sin necesidad de una cuenta
+                de Microsoft. Podés usar cualquier nombre válido y tu progreso se guarda
+                localmente en tu PC.
               </p>
             </div>
           </GlassPanel>
         </div>
       ) : (
-        <GlassPanel className="p-12 text-center">
+        <GlassPanel className="p-12 max-w-xl mx-auto w-full">
           <div className="w-20 h-20 mx-auto rounded-full bg-skyy-gradient/20 border border-skyy-violet/30 flex items-center justify-center mb-5">
             <User size={36} className="text-skyy-violet" />
           </div>
-          <h2 className="text-2xl font-bold text-skyy-text font-display">INICIAR SESIÓN</h2>
-          <p className="text-sm text-skyy-muted mt-3 max-w-md mx-auto leading-relaxed">
-            Conéctate con tu cuenta de Microsoft para jugar Minecraft Java Edition.
-            Tu contraseña nunca se comparte con SKYY CLIENT.
+          <h2 className="text-2xl font-bold text-skyy-text font-display text-center">CREAR CUENTA OFFLINE</h2>
+          <p className="text-sm text-skyy-muted mt-3 text-center leading-relaxed">
+            Ingresá un nombre de jugador para empezar a jugar
+            sin necesidad de una cuenta de Microsoft.
           </p>
-          <Button
-            className="mt-8"
-            size="lg"
-            loading={loading}
-            icon={<ExternalLink size={18} />}
-            onClick={() => void handleLogin()}
-          >
-            CONTINUAR CON MICROSOFT
-          </Button>
+
+          <form onSubmit={handleOfflineLogin} className="mt-8">
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => { setName(e.target.value); setError(null) }}
+              placeholder="Tu nombre de jugador"
+              maxLength={16}
+              className="w-full bg-skyy-surface border border-skyy-border rounded-lg px-4 py-3 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors"
+            />
+            {error && <p className="text-xs text-skyy-pink mt-2">{error}</p>}
+
+            <Button className="mt-5 w-full" size="lg" icon={<ArrowRight size={18} />} type="submit">
+              ENTRAR
+            </Button>
+          </form>
 
           <div className="mt-8 flex items-center justify-center gap-2 text-[11px] text-skyy-muted">
-            <Shield size={14} className="text-emerald-400" />
-            Autenticación OAuth segura · Sin contraseñas
+            <WifiOff size={14} className="text-skyy-muted" />
+            Sin cuenta · Sin conexión · 100% gratis
           </div>
         </GlassPanel>
       )}
@@ -140,19 +137,17 @@ function DetailRow({
   label,
   value,
   mono,
-  accent,
 }: {
   icon: React.ReactNode
   label: string
   value: string
   mono?: boolean
-  accent?: string
 }) {
   return (
     <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03]">
       <div className="text-skyy-violet shrink-0">{icon}</div>
       <div className="text-xs text-skyy-muted w-44 shrink-0">{label}</div>
-      <div className={`text-sm font-medium text-skyy-text ${mono ? 'font-mono text-xs break-all' : ''} ${accent ?? ''}`}>
+      <div className={`text-sm font-medium text-skyy-text ${mono ? 'font-mono text-xs break-all' : ''}`}>
         {value}
       </div>
     </div>

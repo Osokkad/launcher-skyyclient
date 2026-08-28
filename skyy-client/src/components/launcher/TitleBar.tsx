@@ -27,6 +27,7 @@ export function TitleBar() {
         <span className="text-xl font-bold tracking-wider text-skyy-text font-minecraft leading-none">
           SKYYCLIENT
         </span>
+        <span className="text-xs font-semibold text-skyy-violet mt-3">v1.0.0</span>
       </div>
 
       {/* Botones de ventana */}

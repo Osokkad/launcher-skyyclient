@@ -42,7 +42,9 @@ interface MinecraftProfileData {
 }
 
 function getAuthFilePath(): string {
-  return path.join(app.getPath('userData'), TOKEN_FILE)
+  const dir = path.join(app.getPath('appData'), '.skyyclient')
+  fs.mkdirSync(dir, { recursive: true })
+  return path.join(dir, TOKEN_FILE)
 }
 
 export async function getStoredAccount(): Promise<MicrosoftAccount | null> {
@@ -158,20 +160,9 @@ export async function microsoftLogin(): Promise<MicrosoftAccount | null> {
   if (!CLIENT_ID) {
     emitLog(
       'ERROR',
-      'Microsoft OAuth is not configured. Set SKYY_MICROSOFT_CLIENT_ID or configure client id in auth/microsoft.ts'
+      'Microsoft OAuth no está configurado. No se puede iniciar sesión real de Minecraft (se necesita un Client ID de Azure).'
     )
-    // Simulate a login for demo purposes when not configured
-    const demoAccount: MicrosoftAccount = {
-      username: 'SkyyPlayer',
-      uuid: randomUUID(),
-      accessToken: 'demo-token',
-      refreshToken: 'demo-refresh',
-      avatar: '',
-      expiresAt: Date.now() + 1000 * 60 * 60 * 24,
-    }
-    emitLog('INFO', 'DEMO MODE: Microsoft OAuth not configured, using demo account')
-    await storeAccount(demoAccount)
-    return demoAccount
+    return null
   }
 
   try {

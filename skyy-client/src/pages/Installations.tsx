@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Copy, Pencil, Trash2, Play } from 'lucide-react'
+import { Copy, Pencil, Trash2, Play } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
@@ -55,11 +55,6 @@ export default function Installations() {
     toast.success('Perfil duplicado', copy.name)
   }
 
-  const openCreate = () => {
-    setEditing(undefined)
-    setModalOpen(true)
-  }
-
   const openEdit = (profile: MinecraftProfile) => {
     setEditing(profile)
     setModalOpen(true)
@@ -83,12 +78,9 @@ export default function Installations() {
             INSTALACIONES
           </h1>
           <p className="text-sm text-skyy-muted mt-1">
-            Crea y gestiona tus perfiles de juego
+            Gestiona tus perfiles de juego
           </p>
         </div>
-        <Button icon={<Plus size={15} />} onClick={openCreate}>
-          Nuevo perfil
-        </Button>
       </div>
 
       {profiles.length === 0 ? (
@@ -96,12 +88,8 @@ export default function Installations() {
           <div className="text-4xl mb-3">🚀</div>
           <h2 className="text-lg font-semibold text-skyy-text">No tienes perfiles</h2>
           <p className="text-sm text-skyy-muted mt-2 max-w-md mx-auto">
-            Crea tu primer perfil seleccionando versión, mod loader y memoria RAM.
-            Cada perfil es una instalación independiente.
+            No hay perfiles configurados en este momento.
           </p>
-          <Button className="mt-6" onClick={openCreate}>
-            Crear mi primer perfil
-          </Button>
         </GlassPanel>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

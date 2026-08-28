@@ -12,6 +12,16 @@ import type {
   LauncherUpdate,
 } from '@/types'
 
+function offlineUuid(name: string): string {
+  const input = 'OfflinePlayer:' + name
+  let hash = 0
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash << 5) - hash + input.charCodeAt(i)
+    hash |= 0
+  }
+  return '00000000-0000-0000-0000-' + Math.abs(hash).toString(16).padStart(12, '0').slice(-12)
+}
+
 interface SkyyState {
   // bootstrap state
   initialized: boolean
@@ -48,6 +58,10 @@ interface SkyyState {
   // updater
   update: LauncherUpdate
 
+  // game state
+  gameRunning: boolean
+  gameVersionId: string | null
+
   // actions
   bootstrap: () => Promise<void>
   setAccount: (account: MicrosoftAccount | null) => void
@@ -63,6 +77,9 @@ interface SkyyState {
   setLogs: (entries: LogEntry[]) => void
   setUpdate: (update: LauncherUpdate) => void
   logout: () => Promise<void>
+  loginOffline: (name: string) => void
+  loginDiscord: () => Promise<void>
+  setGameRunning: (running: boolean, versionId: string | null) => void
 }
 
 export const useSkyyStore = create<SkyyState>((set, get) => ({
@@ -84,6 +101,8 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
   tasks: [],
   logs: [],
   update: { available: false },
+  gameRunning: false,
+  gameVersionId: null,
 
   bootstrap: async () => {
     try {
@@ -99,6 +118,7 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
         api.getNews().catch(() => []),
         api.getDownloads().catch(() => []),
         api.checkForUpdates().catch(() => ({ available: false })),
+        api.getGameState().catch(() => ({ running: false, versionId: null })),
       ])
 
       set({
@@ -112,11 +132,14 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
         news: results[6].status === 'fulfilled' ? results[6].value : [],
         tasks: results[7].status === 'fulfilled' ? results[7].value : [],
         update: results[8].status === 'fulfilled' ? results[8].value : { available: false },
+        gameRunning: results[9].status === 'fulfilled' ? results[9].value.running : false,
+        gameVersionId: results[9].status === 'fulfilled' ? results[9].value.versionId : null,
         initialized: true,
       })
 
       // Subscribe to streams
       window.skyy.onConsoleLog?.((entry) => get().addLog(entry))
+      window.skyy.onGameState?.((state) => get().setGameRunning(state.running, state.versionId))
     } catch (error) {
       console.error('bootstrap error', error)
       set({
@@ -161,8 +184,29 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
 
   setUpdate: (update) => set({ update }),
 
+  setGameRunning: (running, versionId) => set({ gameRunning: running, gameVersionId: versionId }),
+
   logout: async () => {
     await window.skyy.logout()
     set({ account: null })
+  },
+
+  loginOffline: (name: string) => {
+    const offlineAccount: MicrosoftAccount = {
+      username: name,
+      uuid: offlineUuid(name),
+      accessToken: 'offline',
+      avatar: undefined,
+      expiresAt: undefined,
+    }
+    window.skyy.saveOfflineAccount(offlineAccount)
+    set({ account: offlineAccount })
+  },
+
+  loginDiscord: async () => {
+    const result = await window.skyy.discordLogin()
+    if (result) {
+      set({ account: result })
+    }
   },
 }))

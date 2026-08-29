@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-rpc2',
+    title: 'v1.0.6 — Rich Presence renovado',
+    description:
+      '¡Mejoramos el Discord Rich Presence! Ahora tu perfil muestra una tarjeta más bonita con dos botones clicables: uno para unirse a nuestra comunidad de Discord y otro para descargar el launcher. Tus amigos pueden entrar al servidor con un solo click desde tu perfil. Además, íconos, tiempo transcurrido y un diseño mucho más elegante.',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-autoupdate',
     title: 'v1.0.5 — Actualizaciones automáticas activadas',
     description:

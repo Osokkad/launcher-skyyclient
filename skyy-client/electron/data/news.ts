@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-autoupdate',
+    title: 'v1.0.5 — Actualizaciones automáticas activadas',
+    description:
+      '¡Ahora sí! A partir de esta versión, el launcher se actualiza solo: cuando publiquemos una nueva versión te va a avisar y la instala sin que tengas que descargar nada a mano. Esta es la última vez que necesitás instalar manualmente. Incluye el arreglo de Minecraft 1.21+, Discord Rich Presence y todas las mejoras.',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-121',
     title: 'v1.0.4 — Arreglada la instalación de 1.21+',
     description:

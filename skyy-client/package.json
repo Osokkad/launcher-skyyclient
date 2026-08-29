@@ -1,6 +1,6 @@
 {
   "name": "skyy-client",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "SKYY CLIENT - Modern Minecraft Java Edition launcher",
   "author": "SKYY CLIENT",
   "main": "dist-electron/electron/main/main.js",
@@ -60,7 +60,7 @@
       {
         "provider": "github",
         "owner": "SkyyClient",
-        "repo": "launcher-skyyclient"
+        "repo": "launcher-updates"
       }
     ],
     "files": [

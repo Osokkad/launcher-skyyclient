@@ -15,6 +15,8 @@ const api: SkyyAPI = {
 
   openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
 
+  openAppFolder: () => ipcRenderer.invoke('shell:openAppFolder'),
+
   minimize: () => ipcRenderer.invoke('window:minimize'),
   maximize: () => ipcRenderer.invoke('window:maximize'),
   close: () => ipcRenderer.invoke('window:close'),
@@ -62,6 +64,17 @@ const api: SkyyAPI = {
   getDownloads: () => ipcRenderer.invoke('downloads:list'),
 
   checkForUpdates: () => ipcRenderer.invoke('updates:check'),
+  downloadUpdate: () => ipcRenderer.invoke('updates:download'),
+  installUpdate: () => ipcRenderer.invoke('updates:install'),
+
+  onUpdateAvailable: (cb: (info: { version: string; releaseNotes: string }) => void) =>
+    subscribe('update:available', cb) as () => void,
+  onUpdateProgress: (cb: (p: { percent: number; transferred: number; total: number; bytesPerSecond: number }) => void) =>
+    subscribe('update:progress', cb) as () => void,
+  onUpdateReady: (cb: (info: { version: string }) => void) =>
+    subscribe('update:ready', cb) as () => void,
+  onUpdateError: (cb: (info: { message: string }) => void) =>
+    subscribe('update:error', cb) as () => void,
 
   saveOfflineAccount: (account: { username: string; uuid: string; accessToken: string; avatar?: string; expiresAt?: number }) =>
     ipcRenderer.invoke('auth:save-offline', account),
@@ -78,6 +91,9 @@ const api: SkyyAPI = {
   getInstalledMods: () => ipcRenderer.invoke('mods:installed'),
   uninstallMod: (filename: string) => ipcRenderer.invoke('mods:uninstall', filename),
   getModCategories: () => ipcRenderer.invoke('mods:categories'),
+
+  // OptiFine
+  getOptifineVersions: () => ipcRenderer.invoke('optifine:versions'),
 
   // System info
   getSystemRam: () => ipcRenderer.invoke('system:ram'),

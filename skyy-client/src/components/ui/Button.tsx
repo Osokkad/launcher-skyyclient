@@ -15,7 +15,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
     'bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%] text-white shadow-glow hover:shadow-glow-violet',
-  ghost: 'bg-white/5 hover:bg-white/10 text-skyy-text border border-white/10',
+  ghost: 'bg-white/5 hover:bg-white/10 text-skyy-text border border-black',
   outline: 'bg-transparent border border-skyy-violet/40 text-skyy-violet hover:border-skyy-violet hover:shadow-glow',
   danger: 'bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25',
   success: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25',

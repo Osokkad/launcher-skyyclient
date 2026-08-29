@@ -72,7 +72,7 @@ export default function Console() {
           {logs.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-skyy-muted">
               <TerminalSquare size={32} className="opacity-40 mb-2" />
-              <span>Sin registros todavía</span>
+              <span>Sin registros todavia</span>
             </div>
           ) : (
             logs.map((entry) => (

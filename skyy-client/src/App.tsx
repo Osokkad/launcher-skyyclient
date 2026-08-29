@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   HashRouter,
   Routes,
@@ -9,7 +9,9 @@ import { useSkyyStore } from '@/store'
 import { TitleBar } from '@/components/launcher/TitleBar'
 import { Sidebar } from '@/components/launcher/Sidebar'
 import { ToastContainer } from '@/components/common/ToastContainer'
-import { Spinner } from '@/components/ui/Spinner'
+import { SkyyLoader } from '@/components/common/SkyyLoader'
+import { ClosingScreen } from '@/components/common/ClosingScreen'
+import { UpdateBanner } from '@/components/common/UpdateBanner'
 
 import Home from '@/pages/Home'
 import Play from '@/pages/Play'
@@ -26,7 +28,7 @@ import Shop from '@/pages/Shop'
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-screen flex flex-col bg-[#000000] overflow-hidden">
+    <div className="h-screen flex flex-col bg-[#000000] overflow-hidden relative">
       <TitleBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
@@ -34,26 +36,12 @@ function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <ToastContainer />
-    </div>
-  )
-}
-
-function BootScreen() {
-  return (
-    <div className="h-screen flex flex-col items-center justify-center bg-[#000]">
-      <div className="relative z-10 flex flex-col items-center gap-3">
-        <div className="w-14 h-14 rounded-xl bg-skyy-gradient shadow-glow flex items-center justify-center animate-pulse-glow">
-          <div className="w-5 h-5 rounded bg-white/80" />
-        </div>
-        <div className="font-minecraft text-xl tracking-wider text-skyy-text">
-          SKYY CLIENT
-        </div>
-        <p className="text-[10px] tracking-[0.4em] text-skyy-violet font-medium uppercase">
-          Elevate Your Game
-        </p>
-        <Spinner className="mt-3" />
+      <div className="absolute bottom-1.5 right-3 text-xs font-bold text-skyy-violet tracking-[0.18em] pointer-events-none select-none">
+        v1.0.2
       </div>
+      <ToastContainer />
+      <UpdateBanner />
+      <ClosingScreen />
     </div>
   )
 }
@@ -61,34 +49,39 @@ function BootScreen() {
 export default function App() {
   const initialized = useSkyyStore((s) => s.initialized)
   const bootstrap = useSkyyStore((s) => s.bootstrap)
+  const [entered, setEntered] = useState(false)
 
   useEffect(() => {
     if (!initialized) void bootstrap()
   }, [initialized, bootstrap])
 
-  if (!initialized) {
-    return <BootScreen />
+  if (!entered) {
+    return (
+      <SkyyLoader ready={initialized} onContinue={() => setEntered(true)} />
+    )
   }
 
   return (
-    <HashRouter>
-      <Shell>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/play" element={<Play />} />
-          <Route path="/versions" element={<Versions />} />
-          <Route path="/mods" element={<Mods />} />
-          <Route path="/novedades" element={<Novedades />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route path="/installations" element={<Installations />} />
-          <Route path="/news" element={<News />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/downloads" element={<Downloads />} />
-          <Route path="/console" element={<Console />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Shell>
-    </HashRouter>
+    <div className="app-enter">
+      <HashRouter>
+        <Shell>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/play" element={<Play />} />
+            <Route path="/versions" element={<Versions />} />
+            <Route path="/mods" element={<Mods />} />
+            <Route path="/novedades" element={<Novedades />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route path="/installations" element={<Installations />} />
+            <Route path="/news" element={<News />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/downloads" element={<Downloads />} />
+            <Route path="/console" element={<Console />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Shell>
+      </HashRouter>
+    </div>
   )
 }

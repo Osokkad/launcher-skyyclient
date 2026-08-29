@@ -12,6 +12,7 @@ import { detectJava, validateJavaPath } from './minecraft/java'
 import { ensureJavaRuntime, getJavaRuntimeStatus, listCompatibleRuntimes } from './minecraft/java-runtime'
 import { launchProfile, launchVersion, getLastVersion, stopGame, isGameRunning, getGameVersionId, setGameStateChangedCallback } from './minecraft/launcher'
 import { installModLoader } from './minecraft/modloaders'
+import { fetchOptifineVersions } from './minecraft/optifine'
 import { getSettings, setSettings, getProfiles, saveProfile, deleteProfile } from './database/database'
 import {
   microsoftLogin,
@@ -21,7 +22,7 @@ import {
 import { discordLogin } from './auth/discord'
 import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './console'
 import { getNews } from '../data/news'
-import { registerUpdateIpc, checkForUpdates } from './updates'
+import { registerUpdateIpc, startUpdateCheck } from './updates'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
 import type { DownloadTask } from '../../src/types'
 
@@ -94,6 +95,18 @@ function registerIpc() {
     }
   })
 
+  // Abre la carpeta de datos del launcher (%appdata%/.skyyclient) en el explorador.
+  ipcMain.handle('shell:openAppFolder', async () => {
+    const dir = path.join(app.getPath('appData'), '.skyyclient')
+    try {
+      fs.mkdirSync(dir, { recursive: true })
+    } catch {
+      /* la carpeta ya existe */
+    }
+    const error = await shell.openPath(dir)
+    if (error) emitLog('ERROR', `No se pudo abrir la carpeta: ${error}`)
+  })
+
   ipcMain.handle('app:info', () => ({
     version: VERSION,
     platform: process.platform,
@@ -123,6 +136,9 @@ function registerIpc() {
     if (typeof id !== 'string') throw new Error('Invalid id')
     cancelTask(id)
   })
+
+  // OptiFine (scraping de optifine.net, no hay API oficial)
+  ipcMain.handle('optifine:versions', () => fetchOptifineVersions())
 
   // Mod loaders
   ipcMain.handle('modloaders:install', (_e, version: string, loader: string) => {
@@ -272,6 +288,9 @@ app.whenReady().then(() => {
   emitLog('INFO', `Platform: ${process.platform}`)
 
   createWindow()
+
+  // Chequear actualizaciones unos segundos después de que la ventana esté lista
+  setTimeout(() => startUpdateCheck(), 4000)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

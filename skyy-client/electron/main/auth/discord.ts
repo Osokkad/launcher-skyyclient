@@ -25,11 +25,25 @@ import type { MicrosoftAccount } from '../../../src/types'
 // ============================================================
 
 function loadEnv() {
+  // Rutas donde buscamos el `.env`. Incluimos las de la app EMPAQUETADA
+  // (resourcesPath y junto al .exe) para que las credenciales de Discord
+  // funcionen en las copias distribuidas y no solo en desarrollo.
+  const exeDir = (() => {
+    try {
+      return path.dirname(app.getPath('exe'))
+    } catch {
+      return ''
+    }
+  })()
   const candidates = [
     path.join(process.cwd(), '.env'),
+    exeDir && path.join(exeDir, '.env'),
+    process.resourcesPath && path.join(process.resourcesPath, '.env'),
+    process.resourcesPath && path.join(process.resourcesPath, 'resources', '.env'),
     path.join(app.getAppPath(), '.env'),
+    path.join(app.getAppPath(), 'resources', '.env'),
     path.join(app.getPath('userData'), '.env'),
-  ]
+  ].filter(Boolean) as string[]
   for (const file of candidates) {
     try {
       if (!fs.existsSync(file)) continue

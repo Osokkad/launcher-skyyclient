@@ -16,6 +16,7 @@ import type {
 export interface SkyyAPI {
   getAppInfo: () => Promise<{ version: string; platform: NodeJS.Platform }>
   openExternal: (url: string) => Promise<void>
+  openAppFolder: () => Promise<void>
   minimize: () => Promise<void>
   maximize: () => Promise<void>
   close: () => Promise<void>
@@ -59,6 +60,12 @@ export interface SkyyAPI {
   getDownloads: () => Promise<DownloadTask[]>
 
   checkForUpdates: () => Promise<LauncherUpdate>
+  downloadUpdate: () => Promise<boolean>
+  installUpdate: () => Promise<void>
+  onUpdateAvailable: (cb: (info: { version: string; releaseNotes: string }) => void) => () => void
+  onUpdateProgress: (cb: (p: { percent: number; transferred: number; total: number; bytesPerSecond: number }) => void) => () => void
+  onUpdateReady: (cb: (info: { version: string }) => void) => () => void
+  onUpdateError: (cb: (info: { message: string }) => void) => () => void
 
   // Mods (Modrinth)
   searchMods: (
@@ -123,6 +130,14 @@ export interface SkyyAPI {
   }>>
   uninstallMod: (filename: string) => Promise<{ success: boolean; error?: string }>
   getModCategories: () => Promise<string[]>
+
+  // OptiFine (scraping de optifine.net, sin API oficial)
+  getOptifineVersions: () => Promise<Array<{
+    version: string
+    mcVersion: string
+    filename: string
+    preview: boolean
+  }>>
 
   // System info
   getSystemRam: () => Promise<{ totalGB: number; totalBytes: number }>

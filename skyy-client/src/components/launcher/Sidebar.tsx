@@ -6,7 +6,6 @@ import {
   Settings,
   User,
   LogOut,
-  WifiOff,
   Sparkles,
   Store,
   MessageCircle,
@@ -14,6 +13,7 @@ import {
 import { useSkyyStore } from '@/store'
 import { toast } from '@/store/toast'
 import type { Page } from '@/types'
+import defaultHead from '@/img/default-head.png'
 
 interface NavItem {
   key: Page
@@ -23,11 +23,11 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { key: 'home', label: 'Inicio', icon: <Home size={22} /> },
-  { key: 'mods', label: 'Mods', icon: <Package size={22} /> },
-  { key: 'novedades', label: 'Novedades', icon: <Sparkles size={22} /> },
-  { key: 'shop', label: 'Tienda', icon: <Store size={22} />, href: 'https://skyyclient.vercel.app/' },
-  { key: 'forum', label: 'Foro', icon: <MessageCircle size={22} />, href: 'https://discord.gg/9Rh5S9Pw8m' },
+  { key: 'home', label: 'Inicio', icon: <Home size={24} /> },
+  { key: 'mods', label: 'Mods', icon: <Package size={24} /> },
+  { key: 'novedades', label: 'Novedades', icon: <Sparkles size={24} /> },
+  { key: 'shop', label: 'Tienda', icon: <Store size={24} />, href: 'https://skyyclient.vercel.app/' },
+  { key: 'forum', label: 'Foro', icon: <MessageCircle size={24} />, href: 'https://discord.gg/VrETNfpeRC' },
 ]
 
 export function Sidebar() {
@@ -67,20 +67,20 @@ export function Sidebar() {
   }, [showMenu])
 
   return (
-    <aside className="w-64 shrink-0 flex flex-col bg-[#000000] border-r border-skyy-border overflow-hidden">
+    <aside className="w-64 shrink-0 flex flex-col bg-[#000000] border-r border-black overflow-hidden">
       <nav className="flex-1 px-3 pt-4 pb-4 space-y-4">
         {NAV.map((item) => (
           <button
             key={item.key}
             onClick={() => handleNav(item)}
             className={[
-              'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold transition-all duration-150',
+              'w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-lg font-bold tracking-[0.20em] transition-all duration-150',
               currentPage === item.key && !item.href
                 ? 'bg-skyy-violet/15 text-skyy-violet'
-                : 'text-skyy-muted hover:text-white hover:bg-white/5',
+                : 'text-white hover:bg-white/5',
             ].join(' ')}
           >
-            <span className={currentPage === item.key ? 'text-skyy-violet' : 'text-skyy-muted'}>
+            <span className={currentPage === item.key ? 'text-skyy-violet' : 'text-white'}>
               {item.icon}
             </span>
             <span>{item.label}</span>
@@ -88,37 +88,37 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {/* Zona de configuración (justo arriba de la cuenta) */}
-      <div className="px-3 pb-3 border-t border-skyy-border pt-3">
+      {/* Zona de configuracion (justo arriba de la cuenta) */}
+      <div className="px-3 pb-3 border-t border-black pt-3">
         <button
           onClick={() => go('settings')}
           className={[
-            'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-semibold transition-all duration-150',
+            'w-full flex items-center gap-3.5 px-4 py-3.5 rounded-xl text-lg font-bold tracking-[0.20em] transition-all duration-150',
             currentPage === 'settings'
               ? 'bg-skyy-violet/15 text-skyy-violet'
-              : 'text-skyy-muted hover:text-white hover:bg-white/5',
+              : 'text-white hover:bg-white/5',
           ].join(' ')}
         >
-          <span className={currentPage === 'settings' ? 'text-skyy-violet' : 'text-skyy-muted'}>
-            <Settings size={22} />
+          <span className={currentPage === 'settings' ? 'text-skyy-violet' : 'text-white'}>
+            <Settings size={24} />
           </span>
           <span>Opciones</span>
         </button>
       </div>
 
       {/* Zona de cuenta */}
-      <div className="px-3 pb-3 border-t border-skyy-border pt-3 relative" ref={menuRef}>
+      <div className="px-3 pb-3 border-t border-black pt-3 relative" ref={menuRef}>
         {account ? (
           <div className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 transition-colors w-full">
             <button
               onClick={() => go('settings')}
               className="flex items-center gap-3 flex-1 min-w-0 text-left"
             >
-              <div className="w-10 h-10 rounded-lg overflow-hidden bg-skyy-violet/20 border border-skyy-violet/30 flex items-center justify-center text-skyy-violet font-bold text-base shrink-0">
+              <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center shrink-0">
                 {account.avatar ? (
                   <img src={account.avatar} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  account.username.slice(0, 1).toUpperCase()
+                  <img src={defaultHead} alt="" className="w-full h-full object-cover" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -126,7 +126,7 @@ export function Sidebar() {
                 <div className="text-xs flex items-center gap-1.5">
                   {account.accessToken === 'offline' ? (
                     <>
-                      <WifiOff size={10} className="text-skyy-muted" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
                       <span className="text-skyy-muted">Offline</span>
                     </>
                   ) : (
@@ -152,7 +152,7 @@ export function Sidebar() {
               onClick={() => setShowMenu(!showMenu)}
               className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/5 transition-colors w-full"
             >
-              <div className="w-10 h-10 rounded-lg bg-skyy-surface border border-skyy-border flex items-center justify-center text-skyy-muted shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-skyy-surface border border-black flex items-center justify-center text-skyy-muted shrink-0">
                 <User size={20} />
               </div>
               <div className="text-sm font-semibold text-skyy-muted">Iniciar sesion</div>
@@ -160,7 +160,7 @@ export function Sidebar() {
 
             {/* Popup menu */}
             {showMenu && (
-              <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#111111] border border-skyy-border rounded-xl shadow-xl overflow-hidden z-50 animate-fade-in-up">
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#111111] border border-black rounded-xl shadow-xl overflow-hidden z-50 animate-fade-in-up">
                 <button
                   onClick={() => {
                     setShowMenu(false)
@@ -168,13 +168,13 @@ export function Sidebar() {
                   }}
                   className="w-full flex items-center gap-3 px-4 py-3 text-sm text-skyy-text hover:bg-white/5 transition-colors text-left"
                 >
-                  <WifiOff size={16} className="text-skyy-violet" />
+                  <span className="w-4 h-4 rounded-full bg-zinc-500 border border-black shrink-0" />
                   <div>
                     <div className="font-semibold">Cuenta offline</div>
                     <div className="text-[10px] text-skyy-muted">Jugar sin iniciar sesion</div>
                   </div>
                 </button>
-                <div className="border-t border-skyy-border" />
+                <div className="border-t border-black" />
                 <button
                   onClick={() => {
                     setShowMenu(false)
@@ -238,7 +238,7 @@ function OfflineModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-[#111111] border border-skyy-border rounded-2xl w-[380px] shadow-2xl animate-fade-in-up">
+      <div className="relative bg-[#111111] border border-black rounded-2xl w-[380px] shadow-2xl animate-fade-in-up">
         <div className="p-6">
           <h2 className="font-minecraft text-base text-skyy-text mb-1">Cuenta offline</h2>
           <p className="text-xs text-skyy-muted mb-5">
@@ -252,7 +252,7 @@ function OfflineModal({
               onChange={(e) => setName(e.target.value)}
               placeholder="Tu nombre de jugador"
               maxLength={16}
-              className="w-full bg-skyy-surface border border-skyy-border rounded-lg px-4 py-3 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors mb-4"
+              className="w-full bg-skyy-surface border border-black rounded-lg px-4 py-3 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors mb-4"
             />
 
             <div className="flex justify-end gap-2">

@@ -17,14 +17,14 @@ export default {
           muted: '#999999',
           card: '#0a0a0a',
           surface: '#111111',
-          border: '#1a1a1a',
+          border: '#000000',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Silkscreen', 'system-ui', 'sans-serif'],
+        sans: ['"BBH Bogle"', 'system-ui', 'sans-serif'],
+        display: ['"BBH Bogle"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
-        minecraft: ['Silkscreen', 'monospace'],
+        minecraft: ['"BBH Bogle"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         glow: '0 0 20px -5px rgba(128, 0, 240, 0.5)',

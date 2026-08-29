@@ -23,7 +23,7 @@ export default function News() {
         </button>
         <GlassPanel className="p-8">
           <div className="flex items-center gap-3 mb-3">
-            <Badge variant={selected.category === 'Actualización' ? 'violet' : 'info'}>
+            <Badge variant={selected.category === 'Actualizacion' ? 'violet' : 'info'}>
               {selected.category}
             </Badge>
             <span className="text-xs text-skyy-muted">{selected.date}</span>
@@ -83,7 +83,7 @@ export default function News() {
                 )}
               </div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant={n.category === 'Actualización' ? 'violet' : 'info'}>
+                <Badge variant={n.category === 'Actualizacion' ? 'violet' : 'info'}>
                   {n.category}
                 </Badge>
                 <span className="text-[10px] text-skyy-muted">{n.date}</span>
@@ -93,7 +93,7 @@ export default function News() {
               </h3>
               <p className="text-xs text-skyy-muted mt-2 line-clamp-3">{n.description}</p>
               <div className="mt-3 flex items-center gap-1 text-skyy-violet text-xs group-hover:gap-2 transition-all">
-                Leer más <ChevronRight size={13} />
+                Leer mas <ChevronRight size={13} />
               </div>
             </button>
           ))}

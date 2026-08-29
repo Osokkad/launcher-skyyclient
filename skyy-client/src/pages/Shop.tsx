@@ -16,8 +16,8 @@ interface ShopItem {
 // ============================================================
 // TIENDA — DATOS DE EJEMPLO (MOCK)
 // ------------------------------------------------------------
-// Estos son datos de demostración. Para usar datos reales,
-// reemplazá el contenido de SHOP_ITEMS por tus propios
+// Estos son datos de demostracion. Para usar datos reales,
+// reemplaza el contenido de SHOP_ITEMS por tus propios
 // productos, o conectalo a tu tienda/pasarela de pago real
 // en vez de esta constante. Cada item:
 //   { id, title, description, price, category, icon }
@@ -27,7 +27,7 @@ const SHOP_ITEMS: ShopItem[] = [
   {
     id: 'capa-ghost',
     title: 'Capa Fantasma',
-    description: 'Capa cosmética exclusiva con efecto de partículas fantasma al correr.',
+    description: 'Capa cosmetica exclusiva con efecto de particulas fantasma al correr.',
     price: '2,99 USD',
     category: 'cosmetic',
     icon: <Shield size={20} />,
@@ -51,7 +51,7 @@ const SHOP_ITEMS: ShopItem[] = [
   {
     id: 'skin-exclusivo',
     title: 'Pack de Skins',
-    description: 'Acceso a skins exclusivas diseñadas por la comunidad SKYY.',
+    description: 'Acceso a skins exclusivas disenadas por la comunidad SKYY.',
     price: '4,99 USD',
     category: 'feature',
     icon: <Sparkles size={20} />,
@@ -62,7 +62,7 @@ export default function Shop() {
   const [owned] = useState<string[]>(['capa-ghost'])
 
   const buy = (item: ShopItem) => {
-    toast.info('Tienda demo', `${item.title} (${item.price}) — La tienda aún no está conectada a un sistema de pagos.`)
+    toast.info('Tienda demo', `${item.title} (${item.price}) — La tienda aun no esta conectada a un sistema de pagos.`)
   }
 
   return (
@@ -124,7 +124,7 @@ export default function Shop() {
           <Store size={12} /> DEMO
         </span>
         <p className="text-skyy-muted text-xs leading-relaxed">
-          Esta sección es una demostración. Los items de ejemplo no se pueden comprar de verdad.
+          Esta seccion es una demostracion. Los items de ejemplo no se pueden comprar de verdad.
           Para activar compras reales, conectala a tu pasarela de pago en{' '}
           <code className="font-mono text-skyy-violet">src/pages/Shop.tsx</code> reemplazando SHOP_ITEMS.
         </p>

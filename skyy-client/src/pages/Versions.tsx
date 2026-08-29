@@ -9,7 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { toast } from '@/store/toast'
 import type { InstalledVersion } from '@/types'
 
-type Filter = 'all' | 'release' | 'snapshot'
+type Filter = 'all' | 'release'
 
 export default function Versions() {
   const versions = useSkyyStore((s) => s.versions)
@@ -24,7 +24,6 @@ export default function Versions() {
   const [confirmUninstall, setConfirmUninstall] = useState<string | null>(null)
 
   const latestRelease = versions.find((v) => v.type === 'release')
-  const latestSnapshot = versions.find((v) => v.type === 'snapshot')
 
   const filtered = useMemo(() => {
     if (filter === 'all') return versions
@@ -62,13 +61,14 @@ export default function Versions() {
 
   const handleInstall = async (id: string) => {
     setInstalling(id)
+    toast.info('Descargando version', id)
     try {
       const res = await window.skyy.installVersion(id)
       await loadInstalled()
       if (res.status === 'installed') {
         toast.success('Instalado', `${id} instalado correctamente`)
       } else if (res.status === 'error') {
-        toast.error('Error de instalación', `No se pudo instalar ${id}`)
+        toast.error('Error de instalacion', `No se pudo instalar ${id}`)
       }
     } catch (error) {
       toast.error('Error', error instanceof Error ? error.message : 'Error instalando')
@@ -106,32 +106,22 @@ export default function Versions() {
       </div>
 
       {/* Latest highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {latestRelease && (
           <HighlightVersion
             version={latestRelease}
-            label="ÚLTIMA VERSIÓN ESTABLE"
+            label="ULTIMA VERSION ESTABLE"
             installed={isInstalled(latestRelease.id)}
             installing={installing === latestRelease.id}
             task={getTaskFor(latestRelease.id)}
             onInstall={() => void handleInstall(latestRelease.id)}
           />
         )}
-        {latestSnapshot && (
-          <HighlightVersion
-            version={latestSnapshot}
-            label="ÚLTIMO SNAPSHOT"
-            installed={isInstalled(latestSnapshot.id)}
-            installing={installing === latestSnapshot.id}
-            task={getTaskFor(latestSnapshot.id)}
-            onInstall={() => void handleInstall(latestSnapshot.id)}
-          />
-        )}
       </div>
 
       {/* Filter tabs */}
       <div className="flex gap-2">
-        {(['all', 'release', 'snapshot'] as Filter[]).map((f) => (
+        {(['all', 'release'] as Filter[]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -142,7 +132,7 @@ export default function Versions() {
                 : 'text-skyy-muted hover:text-skyy-text border border-transparent',
             ].join(' ')}
           >
-            {f === 'all' ? 'Todas' : f === 'release' ? 'Release' : 'Snapshots'}
+            {f === 'all' ? 'Todas' : 'Release'}
           </button>
         ))}
       </div>
@@ -184,7 +174,7 @@ export default function Versions() {
                         value={task && task.total > 0 ? (task.current / task.total) * 100 : 5}
                       />
                       <div className="text-[10px] text-skyy-muted mt-1 text-right">
-                        {task ? `${Math.round((task.current / task.total) * 100)}%` : 'Descargando...'}
+                        {task ? `Descargando version ${Math.round((task.current / task.total) * 100)}%` : 'Descargando version...'}
                       </div>
                     </div>
                   ) : installed ? (
@@ -215,13 +205,13 @@ export default function Versions() {
       <Modal
         open={!!confirmUninstall}
         onClose={() => setConfirmUninstall(null)}
-        title="Desinstalar versión"
+        title="Desinstalar version"
         maxWidth="max-w-md"
       >
         <p className="text-sm text-skyy-muted mb-4">
-          ¿Seguro que quieres eliminar la versión{' '}
+          ¿Seguro que quieres eliminar la version{' '}
           <span className="text-skyy-text font-semibold">{confirmUninstall}</span>?
-          Los archivos descargados se eliminarán.
+          Los archivos descargados se eliminaran.
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmUninstall(null)}>
@@ -274,6 +264,9 @@ function HighlightVersion({
         {installing || (task && task.status === 'downloading') ? (
           <div className="mt-3">
             <ProgressBar value={task && task.total > 0 ? (task.current / task.total) * 100 : 5} />
+            <div className="text-[10px] text-skyy-muted mt-1">
+              {task ? `Descargando version ${Math.round((task.current / task.total) * 100)}%` : 'Descargando version...'}
+            </div>
           </div>
         ) : !installed ? (
           <Button

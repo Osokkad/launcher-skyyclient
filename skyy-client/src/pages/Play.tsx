@@ -31,7 +31,7 @@ export default function Play() {
 
   const handlePlay = async () => {
     if (!account) {
-      toast.info('Inicia sesión', 'Necesitas una cuenta de Microsoft para jugar.')
+      toast.info('Inicia sesion', 'Necesitas una cuenta de Microsoft para jugar.')
       navigate('/account')
       return
     }
@@ -46,7 +46,7 @@ export default function Play() {
       return
     }
     if (!isInstalled) {
-      toast.warning('Versión no instalada', `Instala ${selectedProfile.version} primero.`)
+      toast.warning('Version no instalada', `Instala ${selectedProfile.version} primero.`)
       navigate('/versions')
       return
     }
@@ -141,7 +141,7 @@ export default function Play() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <InfoRow icon={<Layers size={16} />} label="VERSIÓN" value={selectedProfile.version} />
+                <InfoRow icon={<Layers size={16} />} label="VERSION" value={selectedProfile.version} />
                 <InfoRow
                   icon={<Coffee size={16} />}
                   label="RAM"
@@ -149,7 +149,7 @@ export default function Play() {
                 />
                 <InfoRow
                   icon={<FolderCog size={16} />}
-                  label="RESOLUCIÓN"
+                  label="RESOLUCION"
                   value={`${selectedProfile.resolution.width}×${selectedProfile.resolution.height}`}
                 />
                 <InfoRow
@@ -161,16 +161,16 @@ export default function Play() {
 
               <div className="rounded-xl bg-white/[0.03] p-4">
                 <div className="text-[10px] tracking-wider text-skyy-muted mb-2">
-                  ESTADO DE LA INSTALACIÓN
+                  ESTADO DE LA INSTALACION
                 </div>
                 {isInstalled ? (
                   <div className="flex items-center gap-2 text-sm text-emerald-300">
                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    {selectedProfile.version} está instalado
+                    {selectedProfile.version} esta instalado
                   </div>
                 ) : (
                   <div className="text-sm text-amber-300">
-                    {selectedProfile.version} no está instalado. Ve a VERSIONES.
+                    {selectedProfile.version} no esta instalado. Ve a VERSIONES.
                   </div>
                 )}
               </div>
@@ -179,9 +179,9 @@ export default function Play() {
                 onClick={() => void handlePlay()}
                 disabled={launching}
                 className={[
-                  'group w-full flex items-center justify-center gap-3 px-8 py-5 rounded-2xl',
+                  'group w-full flex items-center justify-center gap-4 px-10 py-7 rounded-3xl',
                   'bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%]',
-                  'text-white font-bold text-xl transition-all duration-300',
+                  'text-white font-extrabold text-4xl tracking-[0.18em] transition-all duration-300',
                   isInstalled && account && !gameRunning
                     ? 'shadow-glow hover:shadow-glow-violet hover:-translate-y-1'
                     : gameRunning
@@ -192,17 +192,17 @@ export default function Play() {
               >
                 {launching ? (
                   <>
-                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    INICIANDO...
+                    <span className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    DESCARGANDO...
                   </>
                 ) : gameRunning ? (
                   <>
-                    <Square size={24} fill="currentColor" />
+                    <Square size={28} fill="currentColor" />
                     DETENER
                   </>
                 ) : (
                   <>
-                  <PlayIcon size={24} fill="currentColor" />
+                  <PlayIcon size={28} fill="currentColor" />
                     JUGAR
                   </>
                 )}
@@ -210,7 +210,7 @@ export default function Play() {
 
               {!account && (
                 <p className="text-center text-xs text-skyy-muted">
-                  Inicia sesión para jugar
+                  Inicia sesion para jugar
                 </p>
               )}
             </div>
@@ -237,7 +237,7 @@ function ProfileCard({
         'w-full text-left p-3 rounded-xl border transition-all duration-200',
         selected
           ? 'border-skyy-violet/60 bg-skyy-violet/10 shadow-glow'
-          : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]',
+          : 'border-black bg-white/[0.02] hover:bg-white/[0.05]',
       ].join(' ')}
     >
       <div className="flex items-center justify-between">

@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { User, KeyRound, LogOut, WifiOff, Sparkles, ArrowRight } from 'lucide-react'
+import { User, KeyRound, LogOut, Sparkles, ArrowRight } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { toast } from '@/store/toast'
+import defaultHead from '@/img/default-head.png'
 
 export default function Account() {
   const navigate = useNavigate()
@@ -24,17 +25,17 @@ export default function Account() {
       return
     }
     if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
-      setError('Solo letras, números y guion bajo.')
+      setError('Solo letras, numeros y guion bajo.')
       return
     }
     loginOffline(trimmed)
-    toast.success('Sesión offline activa', `Jugando como ${trimmed}`)
+    toast.success('Sesion offline activa', `Jugando como ${trimmed}`)
     navigate('/')
   }
 
   const handleLogout = async () => {
     await logout()
-    toast.info('Sesión cerrada')
+    toast.info('Sesion cerrada')
   }
 
   return (
@@ -50,16 +51,16 @@ export default function Account() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Profile card */}
           <GlassPanel className="p-6 flex flex-col items-center text-center lg:col-span-1">
-            <div className="w-24 h-24 rounded-full overflow-hidden bg-skyy-gradient flex items-center justify-center text-3xl font-bold text-white shadow-glow mb-4">
+            <div className="w-24 h-24 rounded-full overflow-hidden bg-skyy-gradient flex items-center justify-center shadow-glow mb-4">
               {account.avatar ? (
                 <img src={account.avatar} alt="" className="w-full h-full object-cover" />
               ) : (
-                account.username.slice(0, 1).toUpperCase()
+                <img src={defaultHead} alt="" className="w-full h-full object-cover" />
               )}
             </div>
             <h2 className="text-xl font-bold text-skyy-text font-display">{account.username}</h2>
             <div className="flex items-center gap-2 mt-2">
-              <WifiOff size={12} className="text-skyy-muted" />
+              <span className="w-2.5 h-2.5 rounded-full bg-zinc-500" />
               <Badge variant="success">Modo offline</Badge>
             </div>
             <p className="text-xs text-skyy-muted mt-3 font-mono break-all">
@@ -67,7 +68,7 @@ export default function Account() {
             </p>
             <div className="flex gap-2 mt-5">
               <Button size="sm" variant="danger" icon={<LogOut size={14} />} onClick={() => void handleLogout()}>
-                Cerrar sesión
+                Cerrar sesion
               </Button>
             </div>
           </GlassPanel>
@@ -79,8 +80,8 @@ export default function Account() {
               <DetailRow icon={<User size={16} />} label="Nombre de jugador" value={account.username} />
               <DetailRow icon={<KeyRound size={16} />} label="UUID" value={account.uuid} mono />
               <DetailRow
-                icon={<WifiOff size={16} />}
-                label="Autenticación"
+                icon={<span className="w-4 h-4 rounded-full bg-zinc-500 block" />}
+                label="Autenticacion"
                 value="Offline (sin cuenta Microsoft)"
               />
             </div>
@@ -89,7 +90,7 @@ export default function Account() {
               <Sparkles size={18} className="text-skyy-violet shrink-0 mt-0.5" />
               <p className="text-xs text-skyy-muted leading-relaxed">
                 El modo offline (como TLauncher) te deja jugar sin necesidad de una cuenta
-                de Microsoft. Podés usar cualquier nombre válido y tu progreso se guarda
+                de Microsoft. Podes usar cualquier nombre valido y tu progreso se guarda
                 localmente en tu PC.
               </p>
             </div>
@@ -102,7 +103,7 @@ export default function Account() {
           </div>
           <h2 className="text-2xl font-bold text-skyy-text font-display text-center">CREAR CUENTA OFFLINE</h2>
           <p className="text-sm text-skyy-muted mt-3 text-center leading-relaxed">
-            Ingresá un nombre de jugador para empezar a jugar
+            Ingresa un nombre de jugador para empezar a jugar
             sin necesidad de una cuenta de Microsoft.
           </p>
 
@@ -113,7 +114,7 @@ export default function Account() {
               onChange={(e) => { setName(e.target.value); setError(null) }}
               placeholder="Tu nombre de jugador"
               maxLength={16}
-              className="w-full bg-skyy-surface border border-skyy-border rounded-lg px-4 py-3 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors"
+              className="w-full bg-skyy-surface border border-black rounded-lg px-4 py-3 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors"
             />
             {error && <p className="text-xs text-skyy-pink mt-2">{error}</p>}
 
@@ -123,8 +124,8 @@ export default function Account() {
           </form>
 
           <div className="mt-8 flex items-center justify-center gap-2 text-[11px] text-skyy-muted">
-            <WifiOff size={14} className="text-skyy-muted" />
-            Sin cuenta · Sin conexión · 100% gratis
+            <span className="w-3 h-3 rounded-full bg-zinc-500" />
+            Sin cuenta · Sin conexion · 100% gratis
           </div>
         </GlassPanel>
       )}

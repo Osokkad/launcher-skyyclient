@@ -1,6 +1,6 @@
 {
   "name": "skyy-client",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "SKYY CLIENT - Modern Minecraft Java Edition launcher",
   "author": "SKYY CLIENT",
   "main": "dist-electron/electron/main/main.js",
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",
+    "electron-updater": "^6.8.9",
     "lucide-react": "^0.441.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -37,6 +38,7 @@
     "cross-env": "^7.0.3",
     "electron": "^31.7.0",
     "electron-builder": "^24.13.3",
+    "electron-rebuild": "^3.2.9",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.10",
     "typescript": "^5.5.4",
@@ -50,6 +52,13 @@
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SkyyClient",
+        "repo": "launcher-skyyclient"
+      }
+    ],
     "files": [
       "dist/**",
       "dist-electron/**",
@@ -63,9 +72,33 @@
     ],
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
       ],
-      "icon": "resources/icon.ico"
+      "icon": "resources/icon.ico",
+      "signingHashAlgorithms": ["sha256"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SKYY CLIENT",
+      "installerIcon": "resources/icon.ico",
+      "uninstallerIcon": "resources/icon.ico",
+      "installerSidebar": "resources/installer-sidebar.bmp",
+      "uninstallerSidebar": "resources/installer-sidebar.bmp",
+      "installerHeader": "resources/installer-header.bmp",
+      "include": "build/installer.nsh",
+      "installerLanguages": ["Spanish"],
+      "language": "3082",
+      "multiLanguageInstaller": false,
+      "deleteAppDataOnUninstall": false,
+      "displayLanguageSelector": false
     },
     "linux": {
       "target": [

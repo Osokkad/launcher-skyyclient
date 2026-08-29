@@ -1,91 +1,111 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import path from 'node:path'
-import fs from 'node:fs'
+import { ipcMain } from 'electron'
+import { autoUpdater } from 'electron-updater'
+import { emitLog } from './console'
+import { sendToRenderer } from './main'
 
-const VERSION = '1.0.0'
+// ============================================================
+// AUTO-UPDATE via electron-updater + GitHub Releases
+//
+// Al publicar una nueva versión:
+// 1. Bumpeá la versión en package.json (ej: 1.0.2 → 1.0.3)
+// 2. npm run dist   (genera los archivos en release/)
+// 3. Crear un GitHub Release en tu repo con los archivos de release/
+//    (el .exe del instalador + el latest.yml que genera electron-builder)
+//
+// El launcher detecta la nueva versión automáticamente al abrirse.
+// ============================================================
 
-interface UpdateInfo {
-  latest: string
-  changelog: string
-  downloadUrl?: string
-}
+let updateDownloaded = false
 
-// Update source configuration. Replace with your own endpoint.
-// Expected JSON shape at UPDATE_MANIFEST_URL:
-// {
-//   "version": "1.0.1",
-//   "changelog": "- Fixed bugs",
-//   "downloadUrl": "https://..."
-// }
-const UPDATE_MANIFEST_URL =
-  process.env.SKYY_UPDATE_URL || 'https://example.com/skyy-client/update.json'
+function setupAutoUpdater() {
+  // No mostrar dialog nativo de electron-updater; manejamos la UI nosotros
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = false
 
-export async function checkForUpdates(): Promise<{
-  available: boolean
-  version?: string
-  current?: string
-  changelog?: string
-}> {
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 8000)
-    const res = await fetch(UPDATE_MANIFEST_URL, {
-      signal: controller.signal,
-      headers: { 'user-agent': `skyy-client/${VERSION}` },
+  autoUpdater.on('checking-for-update', () => {
+    emitLog('INFO', 'Buscando actualizaciones…')
+  })
+
+  autoUpdater.on('update-available', (info) => {
+    emitLog('INFO', `Nueva versión disponible: ${info.version}`)
+    sendToRenderer('update:available', {
+      version: info.version,
+      releaseNotes: info.releaseNotes ?? '',
     })
-    clearTimeout(timeout)
-    if (!res.ok) throw new Error(`Update check failed: ${res.status}`)
+  })
 
-    const info = (await res.json()) as UpdateInfo
-    const available = compareVersions(info.latest, VERSION) > 0
-    return {
-      available,
-      version: info.latest,
-      current: VERSION,
-      changelog: info.changelog,
-    }
-  } catch {
-    // Update server unreachable is not fatal - silently return not available
-    return { available: false, current: VERSION }
-  }
+  autoUpdater.on('update-not-available', () => {
+    emitLog('INFO', 'El launcher está actualizado.')
+  })
+
+  autoUpdater.on('download-progress', (progress) => {
+    sendToRenderer('update:progress', {
+      percent: Math.round(progress.percent),
+      transferred: progress.transferred,
+      total: progress.total,
+      bytesPerSecond: progress.bytesPerSecond,
+    })
+  })
+
+  autoUpdater.on('update-downloaded', (info) => {
+    updateDownloaded = true
+    emitLog('INFO', `Actualización ${info.version} descargada. Lista para instalar.`)
+    sendToRenderer('update:ready', { version: info.version })
+  })
+
+  autoUpdater.on('error', (err) => {
+    emitLog('ERROR', `Error en auto-update: ${err.message}`)
+    sendToRenderer('update:error', { message: err.message })
+  })
 }
 
-function compareVersions(a: string, b: string): number {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const na = pa[i] ?? 0
-    const nb = pb[i] ?? 0
-    if (na > nb) return 1
-    if (na < nb) return -1
+export function startUpdateCheck() {
+  // Solo chequear cuando la app está empaquetada (no en desarrollo con npm run dev)
+  if (!require('electron').app.isPackaged) {
+    emitLog('INFO', 'Modo desarrollo: actualizaciones omitidas.')
+    return
   }
-  return 0
-}
-
-export async function downloadAndInstallUpdate(
-  url: string
-): Promise<boolean> {
-  // Downloads the update package, then launches the installer after restart.
-  // This is a safe, configurable stub: real implementation would download,
-  // verify a signature, and hand off to an NSIS/AppImage installer.
-  try {
-    const res = await fetch(url, { headers: { 'user-agent': 'skyy-client' } })
-    if (!res.ok) return false
-    const dir = app.getPath('temp')
-    const destPath = path.join(dir, `skyy-client-update-${VERSION}.exe`)
-    const buffer = Buffer.from(await res.arrayBuffer())
-    fs.writeFileSync(destPath, buffer)
-    shell.openPath(destPath)
-    return true
-  } catch {
-    return false
-  }
+  setupAutoUpdater()
+  void autoUpdater.checkForUpdates()
 }
 
 export function registerUpdateIpc() {
-  ipcMain.handle('updates:check', () => checkForUpdates())
-  ipcMain.handle('updates:download', async (_e, url: string) => {
-    if (typeof url !== 'string' || !/^https:\/\//.test(url)) return false
-    return downloadAndInstallUpdate(url)
+  // Mantener el handler legacy para compatibilidad con el store
+  ipcMain.handle('updates:check', async () => {
+    if (!require('electron').app.isPackaged) {
+      return { available: false, current: require('electron').app.getVersion() }
+    }
+    try {
+      const result = await autoUpdater.checkForUpdates()
+      const current = require('electron').app.getVersion()
+      if (!result) return { available: false, current }
+      const available = result.updateInfo.version !== current
+      return {
+        available,
+        version: result.updateInfo.version,
+        current,
+        changelog: String(result.updateInfo.releaseNotes ?? ''),
+      }
+    } catch {
+      return { available: false, current: require('electron').app.getVersion() }
+    }
+  })
+
+  // Iniciar descarga en segundo plano cuando el usuario confirma
+  ipcMain.handle('updates:download', async () => {
+    if (!require('electron').app.isPackaged) return false
+    try {
+      await autoUpdater.downloadUpdate()
+      return true
+    } catch {
+      return false
+    }
+  })
+
+  // Instalar y reiniciar (llamado cuando la descarga terminó)
+  ipcMain.handle('updates:install', () => {
+    if (updateDownloaded) {
+      autoUpdater.quitAndInstall(false, true)
+    }
   })
 }

@@ -42,7 +42,7 @@ export function ProfileForm({
       return
     }
     if (!version) {
-      setError('Selecciona una versión.')
+      setError('Selecciona una version.')
       return
     }
 
@@ -84,12 +84,12 @@ export function ProfileForm({
 
       <div>
         <label className="block text-xs font-semibold text-skyy-muted mb-1.5 uppercase tracking-wider">
-          Versión de Minecraft
+          Version de Minecraft
         </label>
         <select
           value={version}
           onChange={(e) => setVersion(e.target.value)}
-          className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
+          className="w-full bg-white/[0.03] border border-black rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
         >
           {availableVersions.length === 0 ? (
             <option value="">No hay versiones disponibles</option>
@@ -117,7 +117,7 @@ export function ProfileForm({
                 'px-3 py-2 rounded-lg text-xs font-semibold border transition-all',
                 loader === l.value
                   ? 'bg-skyy-gradient text-white border-transparent shadow-glow'
-                  : 'bg-white/[0.02] border-white/10 text-skyy-muted hover:text-skyy-text',
+                  : 'bg-white/[0.02] border-black text-skyy-muted hover:text-skyy-text',
               ].join(' ')}
             >
               {l.label}
@@ -139,7 +139,7 @@ export function ProfileForm({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-skyy-muted mb-1.5 uppercase tracking-wider">
-            Resolución
+            Resolucion
           </label>
           <select
             value={`${resolutionW}x${resolutionH}`}
@@ -148,7 +148,7 @@ export function ProfileForm({
               setResolutionW(w)
               setResolutionH(h)
             }}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
+            className="w-full bg-white/[0.03] border border-black rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
           >
             <option value="854x480">854 × 480</option>
             <option value="1280x720">1280 × 720</option>
@@ -159,12 +159,12 @@ export function ProfileForm({
         </div>
         <div>
           <label className="block text-xs font-semibold text-skyy-muted mb-1.5 uppercase tracking-wider">
-            RAM máxima
+            RAM maxima
           </label>
           <select
             value={memory}
             onChange={(e) => setMemory(Number(e.target.value))}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
+            className="w-full bg-white/[0.03] border border-black rounded-lg px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50"
           >
             {[2, 4, 6, 8, 12, 16].map((g) => (
               <option key={g} value={g}>{g} GB</option>
@@ -207,7 +207,7 @@ function Input({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50"
+      className="w-full bg-white/[0.03] border border-black rounded-lg px-3 py-2.5 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50"
     />
   )
 }
@@ -239,9 +239,9 @@ export function RamSlider({ value, onChange }: { value: number; onChange: (v: nu
         className="w-full accent-skyy-violet"
       />
       <div className="flex justify-between text-[10px] text-skyy-muted mt-1">
-        <span>Mínimo: {MIN} GB</span>
+        <span>Minimo: {MIN} GB</span>
         <span>Recomendado: 8 GB</span>
-        <span>Máximo: {MAX} GB</span>
+        <span>Maximo: {MAX} GB</span>
       </div>
     </div>
   )

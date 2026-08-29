@@ -62,7 +62,7 @@ export default function Installations() {
 
   const handlePlay = async (profile: MinecraftProfile) => {
     if (!account) {
-      toast.info('Inicia sesión', 'Necesitas una cuenta Microsoft para jugar.')
+      toast.info('Inicia sesion', 'Necesitas una cuenta Microsoft para jugar.')
       return
     }
     const res = await window.skyy.launchGame(profile.id)
@@ -111,7 +111,7 @@ export default function Installations() {
                 <div className="space-y-1.5 text-xs text-skyy-muted mb-4 flex-1">
                   <div>Minecraft <span className="text-skyy-text font-medium">{profile.version}</span></div>
                   <div>RAM: <span className="text-skyy-text font-medium">{profile.memory} GB</span></div>
-                  <div>Resolución: <span className="text-skyy-text font-medium">
+                  <div>Resolucion: <span className="text-skyy-text font-medium">
                     {profile.resolution.width}×{profile.resolution.height}
                   </span></div>
                   <div className="flex items-center gap-1.5">
@@ -183,7 +183,7 @@ export default function Installations() {
         maxWidth="max-w-md"
       >
         <p className="text-sm text-skyy-muted mb-4">
-          ¿Eliminar este perfil? Esta acción no se puede deshacer.
+          ¿Eliminar este perfil? Esta accion no se puede deshacer.
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
@@ -217,7 +217,7 @@ function IconBtn({
         'w-8 h-8 flex items-center justify-center rounded-lg border transition-colors',
         danger
           ? 'border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
-          : 'border-white/10 text-skyy-muted hover:text-skyy-text hover:bg-white/5',
+          : 'border-black text-skyy-muted hover:text-skyy-text hover:bg-white/5',
       ].join(' ')}
     >
       {children}

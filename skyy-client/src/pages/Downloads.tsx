@@ -8,10 +8,10 @@ import { toast } from '@/store/toast'
 import type { DownloadTask } from '@/types'
 
 const CATEGORY_COLORS: Record<string, { variant: 'info' | 'success' | 'warning' | 'danger' | 'violet' | 'neutral'; label: string }> = {
-  libraries: { variant: 'info', label: 'Librerías' },
+  libraries: { variant: 'info', label: 'Librerias' },
   assets: { variant: 'violet', label: 'Assets' },
   client: { variant: 'success', label: 'Cliente' },
-  version: { variant: 'warning', label: 'Versión' },
+  version: { variant: 'warning', label: 'Version' },
   modpack: { variant: 'info', label: 'Modpack' },
   launcher: { variant: 'neutral', label: 'Launcher' },
   java: { variant: 'warning', label: 'Java' },
@@ -150,7 +150,7 @@ function ActionBtn({
         'w-7 h-7 flex items-center justify-center rounded-md border transition-colors',
         danger
           ? 'border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
-          : 'border-white/10 text-skyy-muted hover:text-skyy-text hover:bg-white/5',
+          : 'border-black text-skyy-muted hover:text-skyy-text hover:bg-white/5',
       ].join(' ')}
     >
       {children}

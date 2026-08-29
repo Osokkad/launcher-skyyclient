@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { toast } from '@/store/toast'
+import heroMods from '@/img/hero-mods.png'
 
 interface ModrinthMod {
   slug: string
@@ -123,14 +124,9 @@ export default function Mods() {
     }
   }
 
-  // Debounced search - inline, no useCallback
+  // Debounced search - muestra todos los mods al inicio sin necesidad de escribir
   useEffect(() => {
     if (searchTimeout.current) clearTimeout(searchTimeout.current)
-    if (search.trim().length < 2) {
-      setMods([])
-      setTotal(0)
-      return
-    }
     searchTimeout.current = setTimeout(async () => {
       setLoading(true)
       try {
@@ -228,18 +224,23 @@ export default function Mods() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="px-6 pt-6 pb-4">
-        <h1 className="text-2xl font-bold font-display text-skyy-text tracking-wide">
-          MODS / MODPACKS
-        </h1>
-        <p className="text-sm text-skyy-muted mt-1">
-          Busca y descarga mods desde Modrinth (API gratis)
-        </p>
+      {/* Hero */}
+      <div className="relative w-full h-[300px] shrink-0 overflow-hidden">
+        <img src={heroMods} alt="" className="absolute inset-0 w-full h-full object-cover brightness-[1.25]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/5" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent" />
+        <div className="absolute bottom-0 left-0 px-6 pb-5">
+          <h1 className="text-5xl font-black text-white tracking-wider drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+            MODS / MODPACKS
+          </h1>
+          <p className="text-sm text-white/70 mt-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+            Busca y descarga mods desde Modrinth (API gratis)
+          </p>
+        </div>
       </div>
 
       {/* Tabs */}
-      <div className="px-6 flex gap-1 mb-4">
+      <div className="px-6 flex gap-1 mb-4 pt-6">
         <button
           onClick={() => setActiveTab('search')}
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
@@ -273,7 +274,7 @@ export default function Mods() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar mods en Modrinth..."
-                className="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50"
+                className="w-full bg-white/[0.03] border border-black rounded-xl pl-10 pr-4 py-2.5 text-sm text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50"
               />
               {search && (
                 <button
@@ -289,7 +290,7 @@ export default function Mods() {
             <select
               value={mcVersion}
               onChange={(e) => setMcVersion(e.target.value)}
-              className="bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[120px]"
+              className="bg-white/[0.03] border border-black rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[120px]"
             >
               <option value="">Todas las versiones</option>
               {versions.slice(0, 30).map((v) => (
@@ -303,7 +304,7 @@ export default function Mods() {
             <select
               value={loader}
               onChange={(e) => setLoader(e.target.value)}
-              className="bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[100px]"
+              className="bg-white/[0.03] border border-black rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[100px]"
             >
               {LOADERS.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -316,9 +317,9 @@ export default function Mods() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[120px]"
+              className="bg-white/[0.03] border border-black rounded-xl px-3 py-2.5 text-sm text-skyy-text focus:outline-none focus:border-skyy-violet/50 min-w-[120px]"
             >
-              <option value="">Todas las categorías</option>
+              <option value="">Todas las categorias</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c.charAt(0).toUpperCase() + c.slice(1)}
@@ -344,9 +345,7 @@ export default function Mods() {
               <div className="text-center py-20">
                 <Package size={48} className="mx-auto text-skyy-muted mb-4" />
                 <p className="text-sm text-skyy-muted">
-                  {search.trim().length < 2
-                    ? 'Escribe al menos 2 caracteres para buscar mods'
-                    : 'No se encontraron mods'}
+                  No se encontraron mods
                 </p>
               </div>
             ) : (
@@ -465,7 +464,7 @@ export default function Mods() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="glass-strong rounded-2xl w-full max-w-xl max-h-[80vh] flex flex-col mx-4">
             {/* Header */}
-            <div className="flex items-center gap-4 p-6 border-b border-white/10">
+            <div className="flex items-center gap-4 p-6 border-b border-black">
               {selectedMod.icon_url ? (
                 <img
                   src={selectedMod.icon_url}
@@ -494,7 +493,7 @@ export default function Mods() {
             </div>
 
             {/* Description */}
-            <div className="px-6 py-4 border-b border-white/10">
+            <div className="px-6 py-4 border-b border-black">
               <p className="text-sm text-skyy-text leading-relaxed">
                 {selectedMod.description}
               </p>
@@ -529,7 +528,7 @@ export default function Mods() {
                 </div>
               ) : modVersions.length === 0 ? (
                 <p className="text-xs text-skyy-muted text-center py-8">
-                  No hay versiones para esta configuración
+                  No hay versiones para esta configuracion
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -538,7 +537,7 @@ export default function Mods() {
                     return (
                       <div
                         key={ver.id}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5"
+                        className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-black"
                       >
                         <div className="flex-1 min-w-0">
                           <div className="text-sm text-skyy-text font-medium">
@@ -562,7 +561,7 @@ export default function Mods() {
                         <button
                           onClick={() => handleDownload(ver)}
                           disabled={isDownloading}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-skyy-violet/20 text-violet-300 text-xs font-semibold hover:bg-skyy-violet/30 transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-skyy-violet text-white text-xs font-bold hover:bg-skyy-violet/80 hover:shadow-glow transition-all disabled:opacity-50"
                         >
                           {isDownloading ? (
                             <Loader2 size={14} className="animate-spin" />
@@ -579,7 +578,7 @@ export default function Mods() {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-white/10 flex justify-end gap-2">
+            <div className="p-4 border-t border-black flex justify-end gap-2">
               <button
                 onClick={() => setSelectedMod(null)}
                 className="px-4 py-2 rounded-lg text-sm text-skyy-muted hover:text-skyy-text transition-colors"

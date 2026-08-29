@@ -127,7 +127,8 @@ const mockNews: NewsItem[] = [
 // Se puede sobreescribir la URL con la variable de entorno SKYY_NEWS_URL.
 // ============================================================
 const NEWS_URL =
-  process.env.SKYY_NEWS_URL ?? 'https://skyyclient.vercel.app/data/news.json'
+  process.env.SKYY_NEWS_URL ??
+  'https://raw.githubusercontent.com/SkyyClient/launcher-updates/main/news.json'
 
 // Forma de cada noticia tal como la produce el panel admin de la web.
 interface WebNewsItem {

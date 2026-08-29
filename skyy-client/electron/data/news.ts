@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-rpc',
+    title: 'Discord Rich Presence en v1.0.3',
+    description:
+      '¡Ahora tus amigos pueden ver que estás usando SKYY CLIENT directamente en tu perfil de Discord! Cuando abrís el launcher aparece "Jugando SKYY CLIENT", y cuando lanzás Minecraft se muestra la versión que estás jugando en tiempo real. Actualizá para lucir tu launcher favorito.',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-0',
     title: 'Lanzamos la versión 1.0.2 de SkyyClient',
     description:

@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-121',
+    title: 'v1.0.4 — Arreglada la instalación de 1.21+',
+    description:
+      'Corregimos un problema que impedía instalar y jugar Minecraft 1.19 en adelante (incluyendo 1.21). Ahora las librerías nativas se descargan y configuran correctamente según tu sistema. Si tenías una versión 1.21+ que no arrancaba, actualizá y volvé a instalarla: se repara sola.',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-rpc',
     title: 'Discord Rich Presence en v1.0.3',
     description:

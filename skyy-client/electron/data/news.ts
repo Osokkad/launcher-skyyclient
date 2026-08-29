@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-0',
+    title: 'Lanzamos la versión 1.0.2 de SkyyClient',
+    description:
+      '¡Ya está aquí! v1.0.2 trae el sobrevuelo cósmico en 3D, soporte completo para OptiFine con scraping automático de versiones, pantalla de cierre animada, Discord OAuth para todos, auto-update en segundo plano, protección bytecode V8 del código, instalador NSIS personalizado con tema violeta, acceso rápido a la carpeta .skyyclient, y mejoras de seguridad. El launcher ahora se actualiza automáticamente cuando publiquemos nuevas versiones en GitHub. ¡Descargá el instalador ahora y disfruta de la experiencia más rápida y elegante!',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-1',
     title: 'SKYY CLIENT v1.0',
     description:

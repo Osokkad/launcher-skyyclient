@@ -23,6 +23,7 @@ import { discordLogin } from './auth/discord'
 import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './console'
 import { getNews } from '../data/news'
 import { registerUpdateIpc, startUpdateCheck } from './updates'
+import { startRichPresence, setPlaying, setIdle } from './rpc'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
 import type { DownloadTask } from '../../src/types'
 
@@ -77,6 +78,9 @@ function createWindow() {
   // Notify renderer when game process starts/stops
   setGameStateChangedCallback((running, versionId) => {
     mainWindow?.webContents.send('game:state', { running, versionId })
+    // Actualizar el Rich Presence de Discord
+    if (running && versionId) setPlaying(versionId)
+    else setIdle()
   })
 }
 
@@ -288,6 +292,9 @@ app.whenReady().then(() => {
   emitLog('INFO', `Platform: ${process.platform}`)
 
   createWindow()
+
+  // Discord Rich Presence (muestra "Jugando SKYY CLIENT" en el perfil)
+  startRichPresence()
 
   // Chequear actualizaciones unos segundos después de que la ventana esté lista
   setTimeout(() => startUpdateCheck(), 4000)

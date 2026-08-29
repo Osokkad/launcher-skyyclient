@@ -114,33 +114,69 @@ const mockNews: NewsItem[] = [
   },
 ]
 
-export async function getNews(): Promise<NewsItem[]> {
-  return getNewsFromSource().catch(() => mockNews)
+// ============================================================
+// FUENTE REMOTA DE NOTICIAS (panel admin de la web)
+//
+// El panel administrativo de skyyclient guarda las novedades en
+// public/data/news.json (se sirve público desde Vercel). El launcher
+// lee ese archivo (SOLO LECTURA) y muestra las novedades publicadas.
+//
+// Formato del archivo remoto:
+//   { "news": [ { id, title, date, tag, body, published } ] }
+//
+// Se puede sobreescribir la URL con la variable de entorno SKYY_NEWS_URL.
+// ============================================================
+const NEWS_URL =
+  process.env.SKYY_NEWS_URL ?? 'https://skyyclient.vercel.app/data/news.json'
+
+// Forma de cada noticia tal como la produce el panel admin de la web.
+interface WebNewsItem {
+  id?: string
+  title?: string
+  date?: string
+  tag?: string
+  body?: string
+  published?: boolean
+}
+interface WebNewsFile {
+  news?: WebNewsItem[]
 }
 
-async function getNewsFromSource(): Promise<NewsItem[]> {
-  // ------------------------------------------------
-  // CONFIGURA AQUÍ TU FUENTE DE NOTICIAS
-  //
-  // Por defecto se devuelven los datos mock.
-  // Sustituye la URL por tu endpoint cuando quieras
-  // gestionar noticias de forma remota.
-  // ------------------------------------------------
-  const sourceUrl = process.env.SKYY_NEWS_URL
-  if (!sourceUrl) return mockNews
+export async function getNews(): Promise<NewsItem[]> {
+  try {
+    const remote = await fetchRemoteNews()
+    // Si la fuente remota responde con noticias, usamos esas.
+    if (remote.length > 0) return remote
+  } catch {
+    /* red caída / URL sin configurar: usamos el respaldo local */
+  }
+  return mockNews
+}
 
+async function fetchRemoteNews(): Promise<NewsItem[]> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 5000)
   try {
-    const res = await fetch(sourceUrl, {
+    const res = await fetch(NEWS_URL, {
       signal: controller.signal,
-      headers: { 'user-agent': 'skyy-client/1.0' },
+      headers: { 'user-agent': 'skyy-client', 'cache-control': 'no-cache' },
     })
+    if (!res.ok) return []
+    const data = (await res.json()) as WebNewsFile
+    const items = Array.isArray(data.news) ? data.news : []
+    return items
+      // Solo las publicadas (los borradores quedan ocultos)
+      .filter((n) => n && n.published !== false && (n.title || n.body))
+      // Mapear el formato de la web al formato del launcher
+      .map((n) => ({
+        id: n.id ?? `news-${n.date ?? Math.random().toString(36).slice(2)}`,
+        title: n.title ?? '',
+        description: n.body ?? '',
+        image: '',
+        date: n.date ?? '',
+        category: n.tag ?? 'Novedad',
+      }))
+  } finally {
     clearTimeout(timeout)
-    if (!res.ok) return mockNews
-    const data = (await res.json()) as NewsItem[]
-    return Array.isArray(data) ? data : mockNews
-  } catch {
-    return mockNews
   }
 }

@@ -1,7 +1,16 @@
 import { ipcMain } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { emitLog } from './console'
-import { sendToRenderer } from './main'
+
+// El sender se inyecta desde main.ts (setUpdateSender) para EVITAR una
+// dependencia circular main ↔ updates. Importar sendToRenderer directamente
+// hacía que quedara `undefined` (el módulo main aún no terminaba de cargar),
+// lo que crasheaba el handler 'update-available' y el banner nunca aparecía.
+let sendToRenderer: (channel: string, payload: unknown) => void = () => {}
+
+export function setUpdateSender(fn: (channel: string, payload: unknown) => void) {
+  sendToRenderer = fn
+}
 
 // ============================================================
 // AUTO-UPDATE via electron-updater + GitHub Releases

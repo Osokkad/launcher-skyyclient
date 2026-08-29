@@ -14,6 +14,15 @@ import type { NewsItem } from '../../src/types'
 
 const mockNews: NewsItem[] = [
   {
+    id: 'news-fix-update',
+    title: 'v1.0.7 — Arreglado el aviso de actualizaciones',
+    description:
+      'Corregimos un error que impedía que apareciera el banner de "Nueva versión disponible". A partir de v1.0.7 el launcher te avisa correctamente cuando hay una actualización y la instala con un click. ¡Esta es la última vez que vas a tener que actualizar a mano!',
+    image: '',
+    date: '2026-08-29',
+    category: 'Actualización',
+  },
+  {
     id: 'news-rpc2',
     title: 'v1.0.6 — Rich Presence renovado',
     description:

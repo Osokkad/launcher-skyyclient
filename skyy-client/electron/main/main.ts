@@ -22,7 +22,7 @@ import {
 import { discordLogin } from './auth/discord'
 import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './console'
 import { getNews } from '../data/news'
-import { registerUpdateIpc, startUpdateCheck } from './updates'
+import { registerUpdateIpc, startUpdateCheck, setUpdateSender } from './updates'
 import { startRichPresence, setPlaying, setIdle } from './rpc'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
 import type { DownloadTask } from '../../src/types'
@@ -279,6 +279,8 @@ function broadcastLogs() {
 
 app.whenReady().then(() => {
   registerIpc()
+  // Inyectar el sender al módulo de updates (evita dependencia circular)
+  setUpdateSender(sendToRenderer)
   registerUpdateIpc()
   broadcastTasks()
   broadcastLogs()

@@ -120,3 +120,40 @@ export function extractZip(
 export function unzipFile(zipPath: string, outputDir: string, excludes: string[] = []): void {
   extractZip(fs.readFileSync(zipPath), outputDir, excludes)
 }
+
+/**
+ * Extrae SOLO los binarios nativos (.dll/.so/.dylib/.jnilib) de un jar de
+ * natives, aplanándolos al directorio de salida (sin la ruta interna tipo
+ * "windows/x64/org/lwjgl/"). Necesario para Minecraft 1.19+, donde los natives
+ * vienen anidados dentro del jar y `java.library.path` los necesita planos.
+ * Devuelve la cantidad de binarios extraídos.
+ */
+export function extractNatives(zipPath: string, outputDir: string): number {
+  const buf = fs.readFileSync(zipPath)
+  const entries = readCentralDirectory(buf)
+  fs.mkdirSync(outputDir, { recursive: true })
+  let count = 0
+
+  for (const entry of entries) {
+    const name = entry.name.replace(/\\/g, '/')
+    if (name.endsWith('/')) continue
+    if (!/\.(dll|so|dylib|jnilib)$/i.test(name)) continue
+
+    const data = getEntryData(buf, entry)
+    if (!data) continue
+
+    let content: Buffer
+    try {
+      if (entry.method === 0) content = data
+      else if (entry.method === 8) content = zlib.inflateRawSync(data)
+      else continue
+    } catch {
+      continue
+    }
+
+    const destPath = path.join(outputDir, path.basename(name))
+    fs.writeFileSync(destPath, content)
+    count++
+  }
+  return count
+}

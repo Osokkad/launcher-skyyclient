@@ -60,3 +60,46 @@ export function nativeClassifier(natives?: Record<string, string>): string | nul
   if (!natives) return null
   return natives[currentOs()] ?? null
 }
+
+// ── Natives modernos (Minecraft 1.19+) ───────────────────────
+// Desde 1.19, las librerías nativas (LWJGL) ya no usan el mapa `natives`,
+// sino que vienen como artefactos normales con un classifier tipo
+// "natives-windows" / "natives-windows-arm64" / "natives-linux", etc.
+// En Windows las 3 variantes de arquitectura comparten la MISMA regla
+// (sin distinción de arch), así que hay que elegir la correcta a mano.
+
+/** El classifier de natives que corresponde a ESTA máquina. */
+export function wantedNativeClassifier(): string {
+  const os = currentOs()
+  const base = os === 'osx' ? 'macos' : os // Mojang usa "macos" en el classifier
+  const arch = process.arch
+  if (arch === 'arm64') return `natives-${base}-arm64`
+  if (arch === 'ia32') return `natives-${base}-x86`
+  return `natives-${base}` // x64 (default)
+}
+
+/** Extrae el classifier `natives-...` de una librería, o null si no es nativa. */
+export function libNativeClassifier(name?: string, artifactPath?: string): string | null {
+  if (name) {
+    const parts = name.split(':')
+    const last = parts[parts.length - 1]
+    if (/^natives-/i.test(last)) return last
+  }
+  if (artifactPath) {
+    const m = artifactPath.match(/(natives-[a-z0-9-]+)\.jar$/i)
+    if (m) return m[1]
+  }
+  return null
+}
+
+/**
+ * Para una librería nativa moderna, indica si aplica a esta plataforma:
+ *  - null  → no es una librería nativa moderna (tratarla normal)
+ *  - true  → es nativa y corresponde a esta arquitectura (descargar + extraer)
+ *  - false → es nativa de OTRA arquitectura (ignorarla por completo)
+ */
+export function nativeLibApplies(name?: string, artifactPath?: string): boolean | null {
+  const classifier = libNativeClassifier(name, artifactPath)
+  if (!classifier) return null
+  return classifier === wantedNativeClassifier()
+}

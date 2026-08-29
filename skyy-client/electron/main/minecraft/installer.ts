@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { getVersionsDir, getLibrariesDir, getAssetsDir, getVersionManifestUrl } from './versions'
 import { downloadFile } from './downloader'
-import { unzipFile } from './unzip'
-import { evalRules, nativeClassifier, currentOs } from './platform'
+import { extractNatives } from './unzip'
+import { evalRules, nativeClassifier, currentOs, nativeLibApplies } from './platform'
 import { emitLog } from '../console'
 import type { InstalledVersion } from '../../../src/types'
 
@@ -96,24 +96,40 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
               expectedSize: classifierArtifact.size,
             })
           }
-          unzipFile(classifierJar, nativesDir, lib.extract?.exclude ?? [])
+          extractNatives(classifierJar, nativesDir)
         } catch (error) {
           emitLog('ERROR', `Failed to extract natives for ${lib.name}: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
 
       if (!artifact) continue
+
+      // Natives modernos (1.19+): vienen como artefacto normal con classifier
+      // "natives-<os>". Si la librería es nativa de OTRA arquitectura, se ignora.
+      const modernNative = nativeLibApplies(lib.name, artifact.path)
+      if (modernNative === false) continue
+
       const dest = path.join(libsDir, artifact.path ?? lib.name.replace(/:/g, '_') + '.jar')
-      if (fs.existsSync(dest)) {
-        libCount++
-        continue
+      if (!fs.existsSync(dest)) {
+        await downloadFile(artifact.url, dest, {
+          taskId: `${taskId}-lib-${libCount}`,
+          name: `${lib.name} (libraries)`,
+          category: 'libraries',
+          expectedSize: artifact.size,
+        })
       }
-      await downloadFile(artifact.url, dest, {
-        taskId: `${taskId}-lib-${libCount}`,
-        name: `${lib.name} (libraries)`,
-        category: 'libraries',
-        expectedSize: artifact.size,
-      })
+
+      // Si es una librería nativa moderna de nuestra arquitectura, extraer los
+      // binarios (.dll/.so/.dylib) al directorio de natives.
+      if (modernNative === true) {
+        try {
+          const n = extractNatives(dest, nativesDir)
+          emitLog('INFO', `Natives extraídos (${n}): ${lib.name}`)
+        } catch (error) {
+          emitLog('ERROR', `Failed to extract modern natives for ${lib.name}: ${error instanceof Error ? error.message : String(error)}`)
+        }
+      }
+
       libCount++
     }
     emitLog('INFO', `Downloaded ${libCount} libraries and natives for ${id}`)

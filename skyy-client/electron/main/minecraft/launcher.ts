@@ -5,13 +5,14 @@ import type { MinecraftProfile, MicrosoftAccount } from '../../../src/types'
 import { getVersionsDir, getMinecraftDir, getLibrariesDir, getAssetsDir } from './versions'
 import { getStoredAccount } from '../auth/microsoft'
 import { emitLog } from '../console'
-import { evalRules, currentOs } from './platform'
+import { evalRules, currentOs, nativeLibApplies } from './platform'
 
 interface Artifact {
   path?: string
 }
 
 interface Library {
+  name?: string
   downloads?: { artifact?: Artifact; classifiers?: Record<string, Artifact> }
   natives?: Record<string, string>
   rules?: Array<{ action?: string; os?: { name?: string; arch?: string } }>
@@ -86,6 +87,8 @@ function buildClasspath(meta: VersionManifest): string {
     if (!evalRules(lib.rules)) continue
     const artifact = lib.downloads?.artifact
     if (!artifact) continue
+    // Ignorar natives modernos de otra arquitectura (no van al classpath).
+    if (nativeLibApplies(lib.name, artifact.path) === false) continue
     const full = path.join(libsDir, artifact.path ?? '')
     if (fs.existsSync(full)) cp.push(full)
     else if (artifact.path) {

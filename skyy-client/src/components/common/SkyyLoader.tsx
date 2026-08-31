@@ -401,7 +401,7 @@ export function SkyyLoader({
         )}
       </div>
 
-      <div className="skyy-loader__version">v1.0.2</div>
+      <div className="skyy-loader__version">v1.0.19</div>
 
       <div className={`skyy-loader__fade${exiting ? ' is-on' : ''}`} />
     </div>

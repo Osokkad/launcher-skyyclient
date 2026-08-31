@@ -95,10 +95,10 @@ function archName(): string {
 
 /** Map a Minecraft-required Java major to the Adoptium feature version. */
 function featureVersion(major: number): number {
-  // Minecraft's javaVersion is the major we must honour. Adoptium uses 8/11/17/21/...
+  if (major >= 25) return 25
   if (major >= 21) return 21
   if (major >= 17) return 17
-  if (major >= 16) return 17 // 1.17 wants 16/17 -> use 17
+  if (major >= 16) return 17
   if (major >= 11) return 17
   return 8
 }

@@ -5,10 +5,8 @@ const CLIENT_ID = '1542876598825517066'
 const DISCORD_INVITE = 'https://discord.gg/VrETNfpeRC'
 const DOWNLOAD_URL = 'https://github.com/SkyyClient/launcher-updates/releases/latest'
 
-const BUTTONS = [
-  { label: 'Comunidad Discord', url: DISCORD_INVITE },
-  { label: 'Descargar SKYY CLIENT', url: DOWNLOAD_URL },
-]
+const BUTTON_LABELS = ['Comunidad Discord', 'Descargar SKYY CLIENT']
+const BUTTON_URLS = [DISCORD_INVITE, DOWNLOAD_URL]
 
 let client: Client | null = null
 let ready = false
@@ -33,16 +31,21 @@ let current: {
 async function apply() {
   if (!client || !ready) return
   try {
-    await client.user?.setActivity({
-      details: current.details,
-      state: current.state,
-      startTimestamp: sessionStart,
-      largeImageKey: current.largeImageKey,
-      largeImageText: current.largeImageText,
-      smallImageKey: current.smallImageKey,
-      smallImageText: current.smallImageText,
-      buttons: BUTTONS,
-      instance: false,
+    await (client as any).request('SET_ACTIVITY', {
+      pid: process.pid,
+      activity: {
+        details: current.details,
+        state: current.state,
+        timestamps: { start: sessionStart },
+        assets: {
+          large_image: current.largeImageKey,
+          large_text: current.largeImageText,
+          ...(current.smallImageKey ? { small_image: current.smallImageKey, small_text: current.smallImageText } : {}),
+        },
+        buttons: BUTTON_LABELS,
+        metadata: { button_urls: BUTTON_URLS },
+        instance: false,
+      },
     })
   } catch (err) {
     emitLog('WARNING', `RPC setActivity falló: ${err instanceof Error ? err.message : String(err)}`)

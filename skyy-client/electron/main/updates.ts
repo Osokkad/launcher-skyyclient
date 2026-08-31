@@ -25,6 +25,7 @@ export function setUpdateSender(fn: (channel: string, payload: unknown) => void)
 // ============================================================
 
 let updateDownloaded = false
+let updateFound = false
 
 function setupAutoUpdater() {
   // No mostrar dialog nativo de electron-updater; manejamos la UI nosotros
@@ -36,6 +37,8 @@ function setupAutoUpdater() {
   })
 
   autoUpdater.on('update-available', (info) => {
+    if (updateFound) return
+    updateFound = true
     emitLog('INFO', `Nueva versión disponible: ${info.version}`)
     sendToRenderer('update:available', {
       version: info.version,
@@ -78,7 +81,7 @@ export function startUpdateCheck() {
   setupAutoUpdater()
   void autoUpdater.checkForUpdates()
   setInterval(() => {
-    if (!updateDownloaded) {
+    if (!updateDownloaded && !updateFound) {
       void autoUpdater.checkForUpdates()
     }
   }, UPDATE_CHECK_INTERVAL)

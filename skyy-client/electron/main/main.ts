@@ -296,6 +296,18 @@ function getJscHashes(): Record<string, string> {
   return hashes
 }
 
+function saveIntegrity(integrityFile: string, hashes: Record<string, string>) {
+  fs.mkdirSync(path.dirname(integrityFile), { recursive: true })
+  const key = crypto.scryptSync(app.getPath('exe'), 'skyy-integrity', 32)
+  const iv = crypto.randomBytes(16)
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
+  const payload = JSON.stringify({ version: app.getVersion(), hashes })
+  let enc = cipher.update(payload, 'utf8', 'hex')
+  enc += cipher.final('hex')
+  const tag = cipher.getAuthTag()
+  fs.writeFileSync(integrityFile, JSON.stringify({ iv: iv.toString('hex'), data: enc, tag: tag.toString('hex') }))
+}
+
 function checkIntegrity(): boolean {
   if (!app.isPackaged) return true
   const integrityFile = path.join(app.getPath('appData'), '.skyyclient', 'integrity.dat')
@@ -304,14 +316,7 @@ function checkIntegrity(): boolean {
 
   try {
     if (!fs.existsSync(integrityFile)) {
-      fs.mkdirSync(path.dirname(integrityFile), { recursive: true })
-      const key = crypto.scryptSync(app.getPath('exe'), 'skyy-integrity', 32)
-      const iv = crypto.randomBytes(16)
-      const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
-      let enc = cipher.update(JSON.stringify(current), 'utf8', 'hex')
-      enc += cipher.final('hex')
-      const tag = cipher.getAuthTag()
-      fs.writeFileSync(integrityFile, JSON.stringify({ iv: iv.toString('hex'), data: enc, tag: tag.toString('hex') }))
+      saveIntegrity(integrityFile, current)
       return true
     }
 
@@ -321,9 +326,15 @@ function checkIntegrity(): boolean {
     decipher.setAuthTag(Buffer.from(raw.tag, 'hex'))
     let out = decipher.update(raw.data, 'hex', 'utf8')
     out += decipher.final('utf8')
-    const stored = JSON.parse(out) as Record<string, string>
+    const stored = JSON.parse(out) as { version?: string; hashes?: Record<string, string> }
 
-    for (const [file, hash] of Object.entries(stored)) {
+    if (stored.version !== app.getVersion()) {
+      saveIntegrity(integrityFile, current)
+      return true
+    }
+
+    const storedHashes = stored.hashes ?? (stored as unknown as Record<string, string>)
+    for (const [file, hash] of Object.entries(storedHashes)) {
       if (current[file] && current[file] !== hash) {
         emitLog('ERROR', `Integrity check failed: ${file}`)
         return false

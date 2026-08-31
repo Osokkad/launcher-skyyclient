@@ -423,7 +423,7 @@ export default function Home() {
                 news.slice(0, 5).map((n) => (
                   <button
                     key={n.id}
-                    onClick={() => navigate('/news')}
+                    onClick={() => navigate('/novedades')}
                     className="w-full rounded-xl bg-skyy-surface border border-black p-4 text-left hover:border-skyy-violet/30 transition-colors group"
                   >
                     <div className="flex gap-4">

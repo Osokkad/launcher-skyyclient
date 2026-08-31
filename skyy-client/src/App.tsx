@@ -18,7 +18,6 @@ import Play from '@/pages/Play'
 import Versions from '@/pages/Versions'
 import Mods from '@/pages/Mods'
 import Installations from '@/pages/Installations'
-import News from '@/pages/News'
 import Settings from '@/pages/Settings'
 import Account from '@/pages/Account'
 import Downloads from '@/pages/Downloads'
@@ -73,7 +72,7 @@ export default function App() {
             <Route path="/novedades" element={<Novedades />} />
             <Route path="/shop" element={<Shop />} />
             <Route path="/installations" element={<Installations />} />
-            <Route path="/news" element={<News />} />
+            <Route path="/news" element={<Navigate to="/novedades" replace />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/account" element={<Account />} />
             <Route path="/downloads" element={<Downloads />} />

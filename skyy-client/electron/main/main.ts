@@ -23,7 +23,7 @@ import { discordLogin } from './auth/discord'
 import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './console'
 import { getNews } from '../data/news'
 import { registerUpdateIpc, startUpdateCheck, setUpdateSender } from './updates'
-import { startRichPresence, setPlaying, setIdle } from './rpc'
+import { startRichPresence, setPlaying, setIdle, stopRichPresence } from './rpc'
 import { startOnlineTracking, setOnlineSender, getOnlineCount } from './online'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
 import type { DownloadTask } from '../../src/types'
@@ -320,6 +320,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  stopRichPresence()
   if (process.platform !== 'darwin') app.quit()
 })
 

@@ -2,35 +2,20 @@ import { ipcMain } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { emitLog } from './console'
 
-// El sender se inyecta desde main.ts (setUpdateSender) para EVITAR una
-// dependencia circular main ↔ updates. Importar sendToRenderer directamente
-// hacía que quedara `undefined` (el módulo main aún no terminaba de cargar),
-// lo que crasheaba el handler 'update-available' y el banner nunca aparecía.
 let sendToRenderer: (channel: string, payload: unknown) => void = () => {}
 
 export function setUpdateSender(fn: (channel: string, payload: unknown) => void) {
   sendToRenderer = fn
 }
 
-// ============================================================
-// AUTO-UPDATE via electron-updater + GitHub Releases
-//
-// Al publicar una nueva versión:
-// 1. Bumpeá la versión en package.json (ej: 1.0.2 → 1.0.3)
-// 2. npm run dist   (genera los archivos en release/)
-// 3. Crear un GitHub Release en tu repo con los archivos de release/
-//    (el .exe del instalador + el latest.yml que genera electron-builder)
-//
-// El launcher detecta la nueva versión automáticamente al abrirse.
-// ============================================================
-
 let updateDownloaded = false
 let updateFound = false
 
 function setupAutoUpdater() {
-  // No mostrar dialog nativo de electron-updater; manejamos la UI nosotros
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
+
+  autoUpdater.requestHeaders = { 'Cache-Control': 'no-cache' }
 
   autoUpdater.on('checking-for-update', () => {
     emitLog('INFO', 'Buscando actualizaciones…')
@@ -71,7 +56,7 @@ function setupAutoUpdater() {
   })
 }
 
-const UPDATE_CHECK_INTERVAL = 1 * 1000
+const UPDATE_CHECK_INTERVAL = 30_000
 
 export function startUpdateCheck() {
   if (!require('electron').app.isPackaged) {
@@ -88,7 +73,6 @@ export function startUpdateCheck() {
 }
 
 export function registerUpdateIpc() {
-  // Mantener el handler legacy para compatibilidad con el store
   ipcMain.handle('updates:check', async () => {
     if (!require('electron').app.isPackaged) {
       return { available: false, current: require('electron').app.getVersion() }
@@ -109,7 +93,6 @@ export function registerUpdateIpc() {
     }
   })
 
-  // Iniciar descarga en segundo plano cuando el usuario confirma
   ipcMain.handle('updates:download', async () => {
     if (!require('electron').app.isPackaged) return false
     try {
@@ -120,7 +103,6 @@ export function registerUpdateIpc() {
     }
   })
 
-  // Instalar y reiniciar (llamado cuando la descarga terminó)
   ipcMain.handle('updates:install', () => {
     if (updateDownloaded) {
       autoUpdater.quitAndInstall(false, true)

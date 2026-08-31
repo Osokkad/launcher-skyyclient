@@ -1,64 +1,41 @@
 import React, { useState } from 'react'
 import { Sparkles, ChevronRight, ArrowLeft, Calendar } from 'lucide-react'
+import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Badge } from '@/components/ui/Badge'
 import heroNovedades from '@/img/novedades-hero.png'
 
-interface Novedad {
-  id: string
-  title: string
-  description: string
-  fullDescription: string
-  date: string
-  type: 'update' | 'feature' | 'fix' | 'announcement'
-  version?: string
-  image?: string
+const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
+  'Actualización': { bg: 'bg-skyy-violet/20', text: 'text-violet-300' },
+  'Minecraft': { bg: 'bg-emerald-500/20', text: 'text-emerald-300' },
+  'Función': { bg: 'bg-amber-500/20', text: 'text-amber-300' },
+  'Noticia': { bg: 'bg-sky-500/20', text: 'text-sky-300' },
+  'Novedad': { bg: 'bg-sky-500/20', text: 'text-sky-300' },
 }
 
-// ============================================================
-// NOVEDADES — DATOS DE EJEMPLO (MOCK)
-// ------------------------------------------------------------
-// Estos son datos de demostracion. Para usar datos reales,
-// reemplaza el contenido de NOVEDADES_DATA por tus propias
-// novedades, o conectalo a tu fuente (API/archivo) en vez de
-// esta constante. Cada publicacion: { id, title, description,
-// fullDescription, date, type, version?, image? }
-//   - type: 'update' | 'feature' | 'fix' | 'announcement'
-// ============================================================
-const NOVEDADES_DATA: Novedad[] = [
-  {
-    id: '5',
-    title: 'SKYY CLIENT v1.0.2',
-    description: 'Primera version oficial del launcher. Login con Discord, gestion de perfiles, descarga de versiones vanilla.',
-    fullDescription: '¡Lanzamos la primera version oficial de SKYY CLIENT!\n\nFunciones principales:\n• Login con Discord y cuentas offline\n• Gestion de perfiles de juego\n• Descarga automatica de versiones vanilla de Minecraft\n• Selector de versiones con busqueda\n• Panel de noticias con la API de Mojang\n• Configuracion de memoria, resolucion y mas\n• Console de logs en tiempo real\n• Interfaz moderna con tema violeta/magenta\n\nEste es solo el comienzo. Proximamente agregaremos mods, modpacks, y muchas funciones mas.',
-    date: '2026-08-25',
-    type: 'announcement',
-    version: '1.0.1',
-  },
-]
-
-const TYPE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  update: { bg: 'bg-skyy-violet/20', text: 'text-violet-300', label: 'Actualizacion' },
-  feature: { bg: 'bg-emerald-500/20', text: 'text-emerald-300', label: 'Nueva funcion' },
-  fix: { bg: 'bg-amber-500/20', text: 'text-amber-300', label: 'Correccion' },
-  announcement: { bg: 'bg-sky-500/20', text: 'text-sky-300', label: 'Anuncio' },
-}
+const DEFAULT_COLOR = { bg: 'bg-white/10', text: 'text-white/70' }
 
 export default function Novedades() {
+  const news = useSkyyStore((s) => s.news)
   const [filter, setFilter] = useState<string>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const formatted = [...NOVEDADES_DATA].sort((a, b) => b.date.localeCompare(a.date))
-  const filtered = filter === 'all' ? formatted : formatted.filter((n) => n.type === filter)
-  const selected = formatted.find((n) => n.id === selectedId)
+  const sorted = [...news].sort((a, b) => b.date.localeCompare(a.date))
+  const categories = [...new Set(news.map((n) => n.category))].filter(Boolean)
+  const filtered = filter === 'all' ? sorted : sorted.filter((n) => n.category === filter)
+  const selected = sorted.find((n) => n.id === selectedId)
 
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr)
-    return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+    try {
+      const d = new Date(dateStr)
+      return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+    } catch {
+      return dateStr
+    }
   }
 
   if (selected) {
-    const typeStyle = TYPE_COLORS[selected.type] || TYPE_COLORS.update
+    const colors = CATEGORY_COLORS[selected.category] ?? DEFAULT_COLOR
     return (
       <div className="flex flex-col gap-6 p-6 overflow-y-auto h-full">
         <button
@@ -69,14 +46,9 @@ export default function Novedades() {
         </button>
         <GlassPanel className="p-8">
           <div className="flex items-center gap-3 mb-3">
-            <Badge className={`${typeStyle.bg} ${typeStyle.text}`}>
-              {typeStyle.label}
+            <Badge className={`${colors.bg} ${colors.text}`}>
+              {selected.category}
             </Badge>
-            {selected.version && (
-              <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-skyy-muted">
-                v{selected.version}
-              </span>
-            )}
             <span className="text-xs text-skyy-muted flex items-center gap-1">
               <Calendar size={12} />
               {formatDate(selected.date)}
@@ -93,7 +65,7 @@ export default function Novedades() {
             )}
           </div>
           <div className="mt-6 text-sm text-skyy-muted leading-relaxed whitespace-pre-line">
-            {selected.fullDescription}
+            {selected.description}
           </div>
         </GlassPanel>
       </div>
@@ -118,83 +90,82 @@ export default function Novedades() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 pb-6 pt-6 flex flex-col gap-6">
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { key: 'all', label: 'Todas' },
-          { key: 'update', label: 'Actualizaciones' },
-          { key: 'feature', label: 'Nuevas funciones' },
-          { key: 'fix', label: 'Correcciones' },
-          { key: 'announcement', label: 'Anuncios' },
-        ].map((f) => (
+        {/* Filters */}
+        <div className="flex flex-wrap gap-2">
           <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => setFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              filter === f.key
+              filter === 'all'
                 ? 'bg-skyy-violet/30 text-violet-300 border border-skyy-violet/40'
                 : 'text-skyy-muted hover:text-skyy-text border border-transparent'
             }`}
           >
-            {f.label}
+            Todas
           </button>
-        ))}
-      </div>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setFilter(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                filter === cat
+                  ? 'bg-skyy-violet/30 text-violet-300 border border-skyy-violet/40'
+                  : 'text-skyy-muted hover:text-skyy-text border border-transparent'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
 
-      {/* Grid */}
-      {filtered.length === 0 ? (
-        <GlassPanel className="p-12 text-center text-skyy-muted text-sm">
-          No hay novedades para mostrar.
-        </GlassPanel>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {filtered.map((novedad, i) => {
-            const typeStyle = TYPE_COLORS[novedad.type] || TYPE_COLORS.update
-            return (
-              <button
-                key={novedad.id}
-                onClick={() => setSelectedId(novedad.id)}
-                className={`glass rounded-2xl p-6 text-left hover:bg-white/[0.05] transition-colors group ${
-                  i === 0 ? 'md:col-span-2' : ''
-                }`}
-              >
-                <div
-                  className={`rounded-xl overflow-hidden mb-4 flex items-center justify-center bg-skyy-gradient/20 ${
-                    i === 0 ? 'h-44' : 'h-28'
+        {/* Grid */}
+        {filtered.length === 0 ? (
+          <GlassPanel className="p-12 text-center text-skyy-muted text-sm">
+            No hay novedades para mostrar.
+          </GlassPanel>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filtered.map((novedad, i) => {
+              const colors = CATEGORY_COLORS[novedad.category] ?? DEFAULT_COLOR
+              return (
+                <button
+                  key={novedad.id}
+                  onClick={() => setSelectedId(novedad.id)}
+                  className={`glass rounded-2xl p-6 text-left hover:bg-white/[0.05] transition-colors group ${
+                    i === 0 ? 'md:col-span-2' : ''
                   }`}
                 >
-                  {novedad.image ? (
-                    <img src={novedad.image} alt={novedad.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <Sparkles size={i === 0 ? 40 : 28} className="text-skyy-violet/40" />
-                  )}
-                </div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className={`${typeStyle.bg} ${typeStyle.text}`}>
-                    {typeStyle.label}
-                  </Badge>
-                  {novedad.version && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-skyy-muted">
-                      v{novedad.version}
+                  <div
+                    className={`rounded-xl overflow-hidden mb-4 flex items-center justify-center bg-skyy-gradient/20 ${
+                      i === 0 ? 'h-44' : 'h-28'
+                    }`}
+                  >
+                    {novedad.image ? (
+                      <img src={novedad.image} alt={novedad.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <Sparkles size={i === 0 ? 40 : 28} className="text-skyy-violet/40" />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Badge className={`${colors.bg} ${colors.text}`}>
+                      {novedad.category}
+                    </Badge>
+                    <span className="text-[10px] text-skyy-muted flex items-center gap-1">
+                      <Calendar size={10} />
+                      {formatDate(novedad.date)}
                     </span>
-                  )}
-                  <span className="text-[10px] text-skyy-muted flex items-center gap-1">
-                    <Calendar size={10} />
-                    {formatDate(novedad.date)}
-                  </span>
-                </div>
-                <h3 className={`font-bold text-skyy-text font-display ${i === 0 ? 'text-xl' : 'text-base'}`}>
-                  {novedad.title}
-                </h3>
-                <p className="text-xs text-skyy-muted mt-2 line-clamp-3">{novedad.description}</p>
-                <div className="mt-3 flex items-center gap-1 text-skyy-violet text-xs group-hover:gap-2 transition-all">
-                  Leer mas <ChevronRight size={13} />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      )}
+                  </div>
+                  <h3 className={`font-bold text-skyy-text font-display ${i === 0 ? 'text-xl' : 'text-base'}`}>
+                    {novedad.title}
+                  </h3>
+                  <p className="text-xs text-skyy-muted mt-2 line-clamp-3">{novedad.description}</p>
+                  <div className="mt-3 flex items-center gap-1 text-skyy-violet text-xs group-hover:gap-2 transition-all">
+                    Leer mas <ChevronRight size={13} />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

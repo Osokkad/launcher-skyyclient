@@ -87,8 +87,7 @@ function buildClasspath(meta: VersionManifest): string {
     if (!evalRules(lib.rules)) continue
     const artifact = lib.downloads?.artifact
     if (!artifact) continue
-    // Ignorar natives modernos de otra arquitectura (no van al classpath).
-    if (nativeLibApplies(lib.name, artifact.path) === false) continue
+    if (nativeLibApplies(lib.name, artifact.path) !== null) continue
     const full = path.join(libsDir, artifact.path ?? '')
     if (fs.existsSync(full)) cp.push(full)
     else if (artifact.path) {
@@ -397,18 +396,32 @@ export async function launchVersion(
     try {
       const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as VersionManifest
       const libsDir = getLibrariesDir()
-      let nativesDirMtime = fs.existsSync(nativesDir) ? fs.statSync(nativesDir).mtimeMs : 0
+      const nativesDirMtime = fs.existsSync(nativesDir) ? fs.statSync(nativesDir).mtimeMs : 0
       for (const lib of meta.libraries ?? []) {
-        if (!evalRules(lib.rules) || !lib.natives) continue
-        const classifier = lib.natives[process.platform === 'win32' ? 'windows' : currentOs()]
-        if (!classifier) continue
-        const classifierArtifact = lib.downloads?.classifiers?.[classifier]
-        const relPath =
-          classifierArtifact?.path ?? `${(lib as { name?: string }).name ?? 'lib'}-${classifier}.jar`
-        const jarPath = path.join(libsDir, relPath)
-        if (fs.existsSync(jarPath) && fs.statSync(jarPath).mtimeMs > nativesDirMtime) {
-          nativesStale = true
-          break
+        if (!evalRules(lib.rules)) continue
+
+        // Old-style natives (pre-1.19)
+        if (lib.natives) {
+          const classifier = lib.natives[process.platform === 'win32' ? 'windows' : currentOs()]
+          if (!classifier) continue
+          const classifierArtifact = lib.downloads?.classifiers?.[classifier]
+          const relPath =
+            classifierArtifact?.path ?? `${(lib as { name?: string }).name ?? 'lib'}-${classifier}.jar`
+          const jarPath = path.join(libsDir, relPath)
+          if (fs.existsSync(jarPath) && fs.statSync(jarPath).mtimeMs > nativesDirMtime) {
+            nativesStale = true
+            break
+          }
+        }
+
+        // Modern natives (1.19+)
+        const artifact = lib.downloads?.artifact
+        if (artifact?.path && nativeLibApplies(lib.name, artifact.path) === true) {
+          const jarPath = path.join(libsDir, artifact.path)
+          if (fs.existsSync(jarPath) && fs.statSync(jarPath).mtimeMs > nativesDirMtime) {
+            nativesStale = true
+            break
+          }
         }
       }
     } catch {

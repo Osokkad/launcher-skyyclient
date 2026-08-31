@@ -95,6 +95,14 @@ const api: SkyyAPI = {
   // OptiFine
   getOptifineVersions: () => ipcRenderer.invoke('optifine:versions'),
 
+  // Live news updates
+  onNewsUpdate: (cb: (news: never[]) => void) =>
+    subscribe('news:update', cb) as () => void,
+
+  // Online tracking
+  onOnlineCount: (cb: (count: number) => void) =>
+    subscribe('online:count', cb) as () => void,
+
   // System info
   getSystemRam: () => ipcRenderer.invoke('system:ram'),
   getSystemResolution: () => ipcRenderer.invoke('system:resolution'),

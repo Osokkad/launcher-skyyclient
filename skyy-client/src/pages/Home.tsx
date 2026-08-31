@@ -420,7 +420,7 @@ export default function Home() {
                   No hay noticias disponibles.
                 </div>
               ) : (
-                news.slice(0, 1).map((n) => (
+                news.slice(0, 5).map((n) => (
                   <button
                     key={n.id}
                     onClick={() => navigate('/news')}

@@ -140,6 +140,7 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
       // Subscribe to streams
       window.skyy.onConsoleLog?.((entry) => get().addLog(entry))
       window.skyy.onGameState?.((state) => get().setGameRunning(state.running, state.versionId))
+      window.skyy.onNewsUpdate?.((fresh) => get().setNews(fresh as NewsItem[]))
     } catch (error) {
       console.error('bootstrap error', error)
       set({

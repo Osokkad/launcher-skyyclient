@@ -68,14 +68,20 @@ function setupAutoUpdater() {
   })
 }
 
+const UPDATE_CHECK_INTERVAL = 30 * 1000
+
 export function startUpdateCheck() {
-  // Solo chequear cuando la app está empaquetada (no en desarrollo con npm run dev)
   if (!require('electron').app.isPackaged) {
     emitLog('INFO', 'Modo desarrollo: actualizaciones omitidas.')
     return
   }
   setupAutoUpdater()
   void autoUpdater.checkForUpdates()
+  setInterval(() => {
+    if (!updateDownloaded) {
+      void autoUpdater.checkForUpdates()
+    }
+  }, UPDATE_CHECK_INTERVAL)
 }
 
 export function registerUpdateIpc() {

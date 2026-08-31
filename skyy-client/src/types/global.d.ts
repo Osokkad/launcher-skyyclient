@@ -139,6 +139,12 @@ export interface SkyyAPI {
     preview: boolean
   }>>
 
+  // Live news updates
+  onNewsUpdate: (cb: (news: NewsItem[]) => void) => () => void
+
+  // Online tracking
+  onOnlineCount: (cb: (count: number) => void) => () => void
+
   // System info
   getSystemRam: () => Promise<{ totalGB: number; totalBytes: number }>
   getSystemResolution: () => Promise<{

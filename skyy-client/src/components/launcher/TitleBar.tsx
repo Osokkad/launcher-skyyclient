@@ -1,9 +1,34 @@
-import React from 'react'
-import { Minus, Square, X, Bell, Folder } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Minus, Square, X, Bell, Folder, Users } from 'lucide-react'
 import { toast } from '@/store/toast'
 import { useClosingStore } from '@/store/closing'
 
 import logoImage from '../../img/logo.png'
+
+function OnlineIndicator() {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    const unsub = window.skyy.onOnlineCount(setCount)
+    return unsub
+  }, [])
+
+  if (count <= 0) return null
+
+  return (
+    <div
+      className="flex items-center gap-1.5 px-3 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/20"
+      title={`${count} usuario${count !== 1 ? 's' : ''} online`}
+    >
+      <span className="relative flex h-2 w-2">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+      </span>
+      <Users size={13} className="text-emerald-400" strokeWidth={2.5} />
+      <span className="text-xs font-bold text-emerald-400 tabular-nums">{count}</span>
+    </div>
+  )
+}
 
 export function TitleBar() {
   return (
@@ -36,6 +61,10 @@ export function TitleBar() {
         className="flex items-center h-full"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
+        <div className="flex items-center mr-2">
+          <OnlineIndicator />
+        </div>
+
         <TitleBtn
           onClick={() => window.skyy.openAppFolder()}
           title="Abrir carpeta de SKYY Client (.skyyclient)"

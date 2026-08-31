@@ -24,6 +24,7 @@ import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './conso
 import { getNews } from '../data/news'
 import { registerUpdateIpc, startUpdateCheck, setUpdateSender } from './updates'
 import { startRichPresence, setPlaying, setIdle } from './rpc'
+import { startOnlineTracking, setOnlineSender, getOnlineCount } from './online'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
 import type { DownloadTask } from '../../src/types'
 
@@ -281,6 +282,7 @@ app.whenReady().then(() => {
   registerIpc()
   // Inyectar el sender al módulo de updates (evita dependencia circular)
   setUpdateSender(sendToRenderer)
+  setOnlineSender(sendToRenderer)
   registerUpdateIpc()
   broadcastTasks()
   broadcastLogs()
@@ -297,6 +299,17 @@ app.whenReady().then(() => {
 
   // Discord Rich Presence (muestra "Jugando SKYY CLIENT" en el perfil)
   startRichPresence()
+
+  // Polling de noticias cada 30s para actualizarlas en tiempo real
+  setInterval(async () => {
+    try {
+      const fresh = await getNews()
+      sendToRenderer('news:update', fresh)
+    } catch {}
+  }, 30_000)
+
+  // Tracking de usuarios online
+  startOnlineTracking()
 
   // Chequear actualizaciones unos segundos después de que la ventana esté lista
   setTimeout(() => startUpdateCheck(), 4000)

@@ -5,7 +5,9 @@ export function currentOs(): string {
 }
 
 export function currentArch(): string {
-  return process.arch === 'arm64' ? 'arm64' : 'x86'
+  if (process.arch === 'arm64') return 'arm64'
+  if (process.arch === 'ia32') return 'x86'
+  return 'x64'
 }
 
 export interface OsRule {

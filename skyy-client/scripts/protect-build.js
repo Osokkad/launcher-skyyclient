@@ -20,24 +20,25 @@ const ELECTRON_DIST = path.join(ROOT, 'dist-electron', 'electron')
 const RENDERER_DIST = path.join(ROOT, 'dist', 'assets')
 
 // ── Config de ofuscación del renderer ────────────────────────
+// NIVEL SEGURO: renombra identificadores y agrupa strings, pero SIN las
+// transformaciones que los antivirus confunden con malware
+// (selfDefending, controlFlowFlattening, deadCodeInjection, encoding base64).
+// Esas rompían la instalación al disparar heurísticas de Windows Defender.
 const OBFUSCATE_OPTS = {
   compact: true,
-  controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.75,
-  deadCodeInjection: true,
-  deadCodeInjectionThreshold: 0.4,
-  debugProtection: false, // false para que el launcher no se rompa si el user abre devtools
+  controlFlowFlattening: false,
+  deadCodeInjection: false,
+  debugProtection: false,
   disableConsoleOutput: false,
   identifierNamesGenerator: 'hexadecimal',
   renameGlobals: false,
-  selfDefending: true,
+  selfDefending: false,
   simplify: true,
-  splitStrings: true,
-  splitStringsChunkLength: 8,
+  splitStrings: false,
   stringArray: true,
-  stringArrayEncoding: ['base64'],
-  stringArrayThreshold: 0.75,
-  transformObjectKeys: true,
+  stringArrayEncoding: [], // sin base64: base64 dispara antivirus
+  stringArrayThreshold: 0.5,
+  transformObjectKeys: false,
   unicodeEscapeSequence: false,
   target: 'browser',
 }

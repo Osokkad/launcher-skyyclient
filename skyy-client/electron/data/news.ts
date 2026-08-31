@@ -128,7 +128,7 @@ const mockNews: NewsItem[] = [
 // ============================================================
 const NEWS_URL =
   process.env.SKYY_NEWS_URL ??
-  'https://raw.githubusercontent.com/SkyyClient/launcher-updates/main/news.json'
+  'https://api.github.com/repos/SkyyClient/launcher-updates/contents/news.json?ref=main'
 
 // Forma de cada noticia tal como la produce el panel admin de la web.
 interface WebNewsItem {
@@ -160,10 +160,16 @@ async function fetchRemoteNews(): Promise<NewsItem[]> {
   try {
     const res = await fetch(NEWS_URL, {
       signal: controller.signal,
-      headers: { 'user-agent': 'skyy-client', 'cache-control': 'no-cache' },
+      headers: {
+        'user-agent': 'skyy-client',
+        Accept: 'application/vnd.github+json',
+      },
     })
     if (!res.ok) return []
-    const data = (await res.json()) as WebNewsFile
+    const gh = (await res.json()) as { content?: string }
+    if (!gh.content) return []
+    const decoded = Buffer.from(gh.content, 'base64').toString('utf-8')
+    const data = JSON.parse(decoded) as WebNewsFile
     const items = Array.isArray(data.news) ? data.news : []
     return items
       // Solo las publicadas (los borradores quedan ocultos)

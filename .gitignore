@@ -15,9 +15,6 @@ Thumbs.db
 # Vite
 .vite/
 
-# Electron
-# (keep any local electron cache out)
-
 # Editor
 .vscode/
 .idea/
@@ -26,3 +23,10 @@ Thumbs.db
 *.local
 .env
 .env.*
+config.json
+
+# Python (bot-skkyclient)
+__pycache__/
+*.pyc
+bot-skkyclient/data/
+bot-skkyclient/assets/

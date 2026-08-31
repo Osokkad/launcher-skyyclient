@@ -87,7 +87,11 @@ function buildClasspath(meta: VersionManifest): string {
     if (!evalRules(lib.rules)) continue
     const artifact = lib.downloads?.artifact
     if (!artifact) continue
-    if (nativeLibApplies(lib.name, artifact.path) !== null) continue
+    // Desde Minecraft 1.19 las librerías nativas (LWJGL) se declaran como un
+    // artefacto normal con classifier `natives-<os>` y DEBEN ir al classpath:
+    // LWJGL las carga en runtime desde el classpath. Solo excluimos las de
+    // otra arquitectura (p. ej. natives-windows-arm64 en una máquina x64).
+    if (nativeLibApplies(lib.name, artifact.path) === false) continue
     const full = path.join(libsDir, artifact.path ?? '')
     if (fs.existsSync(full)) cp.push(full)
     else if (artifact.path) {

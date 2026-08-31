@@ -1,16 +1,10 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { app, BrowserWindow, session } from 'electron'
-import { randomUUID } from 'node:crypto'
+import { BrowserWindow, session } from 'electron'
 import type { MicrosoftAccount } from '../../../src/types'
 import { emitLog } from '../console'
+import { storeAccount, getStoredAccount, deleteStoredAccount } from './token-store'
 
-// Note: In production this is a public client ID for a native application.
-// Replace with your own Azure app registration (Native / Mobile app).
 const CLIENT_ID = process.env.SKYY_MICROSOFT_CLIENT_ID || ''
 const REDIRECT_URI = 'https://login.microsoftonline.com/common/oauth2/nativeclient'
-
-const TOKEN_FILE = 'skyy-auth.json'
 
 interface TokenResponse {
   access_token: string
@@ -41,32 +35,11 @@ interface MinecraftProfileData {
   name: string
 }
 
-function getAuthFilePath(): string {
-  const dir = path.join(app.getPath('appData'), '.skyyclient')
-  fs.mkdirSync(dir, { recursive: true })
-  return path.join(dir, TOKEN_FILE)
-}
-
-export async function getStoredAccount(): Promise<MicrosoftAccount | null> {
-  try {
-    const file = getAuthFilePath()
-    if (!fs.existsSync(file)) return null
-    const raw = fs.readFileSync(file, 'utf-8')
-    return JSON.parse(raw) as MicrosoftAccount
-  } catch {
-    return null
-  }
-}
-
-async function storeAccount(account: MicrosoftAccount) {
-  fs.writeFileSync(getAuthFilePath(), JSON.stringify(account, null, 2), 'utf-8')
-}
+export { getStoredAccount } from './token-store'
 
 export async function logoutAccount(): Promise<void> {
   try {
-    if (fs.existsSync(getAuthFilePath())) {
-      fs.rmSync(getAuthFilePath(), { force: true })
-    }
+    deleteStoredAccount()
   } catch (error) {
     emitLog('ERROR', `Failed to logout: ${error instanceof Error ? error.message : String(error)}`)
   }

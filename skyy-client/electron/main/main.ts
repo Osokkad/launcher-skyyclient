@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, Menu, shell, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, shell, screen, dialog } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
+import crypto from 'node:crypto'
 import {
   fetchVersions,
   getInstalledVersions,
@@ -209,11 +210,8 @@ function registerIpc() {
   ipcMain.handle('auth:logout', () => logoutAccount())
   ipcMain.handle('auth:save-offline', (_e, account: unknown) => {
     if (!account || typeof account !== 'object') throw new Error('Invalid account')
-    const fs = require('node:fs') as typeof import('node:fs')
-    const path = require('node:path') as typeof import('node:path')
-    const { app } = require('electron') as typeof import('electron')
-    const filePath = path.join(app.getPath('appData'), '.skyyclient', 'skyy-auth.json')
-    fs.writeFileSync(filePath, JSON.stringify(account, null, 2), 'utf-8')
+    const { storeAccount } = require('./auth/token-store')
+    storeAccount(account)
   })
   ipcMain.handle('auth:discord', async () => {
     return discordLogin()
@@ -278,16 +276,96 @@ function broadcastLogs() {
   })
 }
 
+// ── Verificación de integridad de bytecode ──────────────────
+function getJscHashes(): Record<string, string> {
+  const electronDir = path.join(__dirname)
+  const hashes: Record<string, string> = {}
+  const scanDir = (dir: string) => {
+    try {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) scanDir(full)
+        else if (entry.name.endsWith('.jsc')) {
+          const content = fs.readFileSync(full)
+          hashes[path.relative(__dirname, full)] = crypto.createHash('sha256').update(content).digest('hex')
+        }
+      }
+    } catch { /* dir may not exist */ }
+  }
+  scanDir(electronDir)
+  return hashes
+}
+
+function checkIntegrity(): boolean {
+  if (!app.isPackaged) return true
+  const integrityFile = path.join(app.getPath('appData'), '.skyyclient', 'integrity.dat')
+  const current = getJscHashes()
+  if (Object.keys(current).length === 0) return true
+
+  try {
+    if (!fs.existsSync(integrityFile)) {
+      fs.mkdirSync(path.dirname(integrityFile), { recursive: true })
+      const key = crypto.scryptSync(app.getPath('exe'), 'skyy-integrity', 32)
+      const iv = crypto.randomBytes(16)
+      const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
+      let enc = cipher.update(JSON.stringify(current), 'utf8', 'hex')
+      enc += cipher.final('hex')
+      const tag = cipher.getAuthTag()
+      fs.writeFileSync(integrityFile, JSON.stringify({ iv: iv.toString('hex'), data: enc, tag: tag.toString('hex') }))
+      return true
+    }
+
+    const raw = JSON.parse(fs.readFileSync(integrityFile, 'utf-8'))
+    const key = crypto.scryptSync(app.getPath('exe'), 'skyy-integrity', 32)
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'hex'))
+    decipher.setAuthTag(Buffer.from(raw.tag, 'hex'))
+    let out = decipher.update(raw.data, 'hex', 'utf8')
+    out += decipher.final('utf8')
+    const stored = JSON.parse(out) as Record<string, string>
+
+    for (const [file, hash] of Object.entries(stored)) {
+      if (current[file] && current[file] !== hash) {
+        emitLog('ERROR', `Integrity check failed: ${file}`)
+        return false
+      }
+    }
+    return true
+  } catch {
+    return true
+  }
+}
+
+// ── Anti-debug ──────────────────────────────────────────────
+function setupAntiDebug(win: BrowserWindow) {
+  if (!app.isPackaged) return
+  for (const arg of process.execArgv) {
+    if (arg.includes('--inspect') || arg.includes('--inspect-brk')) {
+      emitLog('WARNING', 'Debug flags detected in execArgv')
+    }
+  }
+  setInterval(() => {
+    try {
+      if (win.webContents.isDevToolsOpened()) {
+        win.webContents.closeDevTools()
+      }
+    } catch { /* window may be destroyed */ }
+  }, 5_000)
+}
+
 app.whenReady().then(() => {
+  if (!checkIntegrity()) {
+    dialog.showErrorBox('SKYY CLIENT', 'Se detectó una modificación no autorizada. La aplicación se cerrará.')
+    app.quit()
+    return
+  }
+
   registerIpc()
-  // Inyectar el sender al módulo de updates (evita dependencia circular)
   setUpdateSender(sendToRenderer)
   setOnlineSender(sendToRenderer)
   registerUpdateIpc()
   broadcastTasks()
   broadcastLogs()
 
-  // Preload version list so the UI is ready quickly
   void fetchVersions().catch(() => {
     /* network may be offline; UI handles errors */
   })
@@ -297,10 +375,10 @@ app.whenReady().then(() => {
 
   createWindow()
 
-  // Discord Rich Presence (muestra "Jugando SKYY CLIENT" en el perfil)
+  if (mainWindow) setupAntiDebug(mainWindow)
+
   startRichPresence()
 
-  // Polling de noticias cada 30s para actualizarlas en tiempo real
   setInterval(async () => {
     try {
       const fresh = await getNews()
@@ -308,10 +386,8 @@ app.whenReady().then(() => {
     } catch {}
   }, 1_000)
 
-  // Tracking de usuarios online
   startOnlineTracking()
 
-  // Chequear actualizaciones unos segundos después de que la ventana esté lista
   setTimeout(() => startUpdateCheck(), 4000)
 
   app.on('activate', () => {
@@ -324,5 +400,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// Remove default menu (frame is custom already, but keep menu-less)
 Menu.setApplicationMenu(null)

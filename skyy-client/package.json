@@ -65,14 +65,12 @@
     ],
     "files": [
       "dist/**",
-      "dist-electron/**",
-      "resources/**"
+      "dist-electron/**"
     ],
     "extraResources": [
-      {
-        "from": "resources",
-        "to": "resources"
-      }
+      { "from": "resources/icon.ico", "to": "resources/icon.ico" },
+      { "from": "resources/installer-header.bmp", "to": "resources/installer-header.bmp" },
+      { "from": "resources/installer-sidebar.bmp", "to": "resources/installer-sidebar.bmp" }
     ],
     "win": {
       "target": [

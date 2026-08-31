@@ -68,7 +68,7 @@ function setupAutoUpdater() {
   })
 }
 
-const UPDATE_CHECK_INTERVAL = 30 * 1000
+const UPDATE_CHECK_INTERVAL = 1 * 1000
 
 export function startUpdateCheck() {
   if (!require('electron').app.isPackaged) {

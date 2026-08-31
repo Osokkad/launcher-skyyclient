@@ -306,7 +306,7 @@ app.whenReady().then(() => {
       const fresh = await getNews()
       sendToRenderer('news:update', fresh)
     } catch {}
-  }, 30_000)
+  }, 1_000)
 
   // Tracking de usuarios online
   startOnlineTracking()

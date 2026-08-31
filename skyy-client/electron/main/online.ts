@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { emitLog } from './console'
 
 const API_URL = 'https://skyyclient.vercel.app/api/online'
-const HEARTBEAT_INTERVAL = 30_000
+const HEARTBEAT_INTERVAL = 1_000
 
 let deviceId: string = ''
 let onlineCount = 0
@@ -35,10 +35,6 @@ async function heartbeat() {
 }
 
 export function startOnlineTracking() {
-  if (!app.isPackaged) {
-    emitLog('INFO', 'Modo desarrollo: online tracking omitido')
-    return
-  }
   deviceId = randomUUID()
   void heartbeat()
   setInterval(() => void heartbeat(), HEARTBEAT_INTERVAL)

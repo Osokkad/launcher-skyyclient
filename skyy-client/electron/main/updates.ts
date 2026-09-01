@@ -14,6 +14,7 @@ let updateFound = false
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
+  autoUpdater.allowPrerelease = true
 
   autoUpdater.requestHeaders = { 'Cache-Control': 'no-cache' }
 

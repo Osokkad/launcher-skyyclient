@@ -4,6 +4,7 @@ import crypto from 'node:crypto'
 import os from 'node:os'
 import { app } from 'electron'
 import type { MicrosoftAccount } from '../../../src/types'
+import { mcOfflineUuid, isValidJavaUuid } from './mc-uuid'
 
 const TOKEN_FILE = 'skyy-auth.json'
 const SALT = 'skyy-salt-v1'
@@ -42,23 +43,33 @@ export function getStoredAccount(): MicrosoftAccount | null {
     if (!fs.existsSync(filePath)) return null
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
 
+    let account: MicrosoftAccount | null = null
+
     if (raw.iv && raw.data && raw.tag) {
       const key = deriveKey()
       const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'hex'))
       decipher.setAuthTag(Buffer.from(raw.tag, 'hex'))
       let out = decipher.update(raw.data, 'hex', 'utf8')
       out += decipher.final('utf8')
-      return JSON.parse(out) as MicrosoftAccount
+      account = JSON.parse(out) as MicrosoftAccount
+    } else if ((raw as MicrosoftAccount).username) {
+      // Migración: archivo viejo sin encriptar
+      account = raw as MicrosoftAccount
     }
 
-    // Migración: archivo viejo sin encriptar — leer y re-guardar encriptado
-    const account = raw as MicrosoftAccount
-    if (account.username) {
+    if (!account) return null
+
+    // Migración: UUIDs viejos con formato inválido (`discord-<id>`) se regeneran
+    // al formato Java-compatible para que la inyección de skin funcione.
+    if (!isValidJavaUuid(account.uuid)) {
+      account.uuid = mcOfflineUuid(account.username)
       storeAccount(account)
-      return account
+    } else if (!raw.iv) {
+      // Formato viejo sin encriptar pero con UUID válido: re-guardar encriptado
+      storeAccount(account)
     }
 
-    return null
+    return account
   } catch {
     return null
   }

@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { emitLog } from './console'
 
@@ -9,22 +9,33 @@ export function setUpdateSender(fn: (channel: string, payload: unknown) => void)
 }
 
 let updateDownloaded = false
-let updateFound = false
+let lastNotifiedVersion: string | null = null
+let downloadingVersion: string | null = null
 
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
   autoUpdater.allowPrerelease = true
+  autoUpdater.allowDowngrade = false
 
-  autoUpdater.requestHeaders = { 'Cache-Control': 'no-cache' }
+  autoUpdater.requestHeaders = {
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  }
 
   autoUpdater.on('checking-for-update', () => {
     emitLog('INFO', 'Buscando actualizaciones…')
   })
 
   autoUpdater.on('update-available', (info) => {
-    if (updateFound) return
-    updateFound = true
+    const current = app.getVersion()
+    if (info.version === current) return
+    if (info.version === lastNotifiedVersion) return
+    lastNotifiedVersion = info.version
+    // Nueva versión encontrada → resetear estado de descarga
+    updateDownloaded = false
+    downloadingVersion = null
     emitLog('INFO', `Nueva versión disponible: ${info.version}`)
     sendToRenderer('update:available', {
       version: info.version,
@@ -33,7 +44,7 @@ function setupAutoUpdater() {
   })
 
   autoUpdater.on('update-not-available', () => {
-    emitLog('INFO', 'El launcher está actualizado.')
+    // Silencioso: se chequea cada 30s
   })
 
   autoUpdater.on('download-progress', (progress) => {
@@ -47,6 +58,7 @@ function setupAutoUpdater() {
 
   autoUpdater.on('update-downloaded', (info) => {
     updateDownloaded = true
+    downloadingVersion = info.version
     emitLog('INFO', `Actualización ${info.version} descargada. Lista para instalar.`)
     sendToRenderer('update:ready', { version: info.version })
   })
@@ -60,27 +72,29 @@ function setupAutoUpdater() {
 const UPDATE_CHECK_INTERVAL = 30_000
 
 export function startUpdateCheck() {
-  if (!require('electron').app.isPackaged) {
+  if (!app.isPackaged) {
     emitLog('INFO', 'Modo desarrollo: actualizaciones omitidas.')
     return
   }
   setupAutoUpdater()
-  void autoUpdater.checkForUpdates()
+  void autoUpdater.checkForUpdates().catch(() => { /* red no disponible */ })
+
   setInterval(() => {
-    if (!updateDownloaded && !updateFound) {
-      void autoUpdater.checkForUpdates()
-    }
+    // Polling continuo cada 30s. Si ya bajamos una versión, no revisamos
+    // hasta que se instale (evita loop de descarga).
+    if (updateDownloaded) return
+    void autoUpdater.checkForUpdates().catch(() => { /* silencioso */ })
   }, UPDATE_CHECK_INTERVAL)
 }
 
 export function registerUpdateIpc() {
   ipcMain.handle('updates:check', async () => {
-    if (!require('electron').app.isPackaged) {
-      return { available: false, current: require('electron').app.getVersion() }
+    if (!app.isPackaged) {
+      return { available: false, current: app.getVersion() }
     }
     try {
       const result = await autoUpdater.checkForUpdates()
-      const current = require('electron').app.getVersion()
+      const current = app.getVersion()
       if (!result) return { available: false, current }
       const available = result.updateInfo.version !== current
       return {
@@ -90,13 +104,14 @@ export function registerUpdateIpc() {
         changelog: String(result.updateInfo.releaseNotes ?? ''),
       }
     } catch {
-      return { available: false, current: require('electron').app.getVersion() }
+      return { available: false, current: app.getVersion() }
     }
   })
 
   ipcMain.handle('updates:download', async () => {
-    if (!require('electron').app.isPackaged) return false
+    if (!app.isPackaged) return false
     try {
+      downloadingVersion = lastNotifiedVersion
       await autoUpdater.downloadUpdate()
       return true
     } catch {

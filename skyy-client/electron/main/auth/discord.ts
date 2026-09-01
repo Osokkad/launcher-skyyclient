@@ -3,6 +3,7 @@ import { URL } from 'node:url'
 import { app, shell } from 'electron'
 import { emitLog } from '../console'
 import type { MicrosoftAccount } from '../../../src/types'
+import { mcOfflineUuid } from './mc-uuid'
 
 const DISCORD_CLIENT_ID = '1542876598825517066'
 const REDIRECT_PORT = 29347
@@ -79,9 +80,13 @@ export async function discordLogin(): Promise<MicrosoftAccount | null> {
     if (!userRes.ok) throw new Error(`Proxy user fetch failed: ${userRes.status}`)
     const discordUser = (await userRes.json()) as ProxyUserResponse
 
+    const playerName = discordUser.global_name || discordUser.username
     const account: MicrosoftAccount = {
-      username: discordUser.global_name || discordUser.username,
-      uuid: `discord-${discordUser.id}`,
+      username: playerName,
+      // UUID Java-compatible (v3 MD5 sobre "OfflinePlayer:name") — mismo algoritmo que
+      // usa vanilla Minecraft para cuentas offline. Antes usábamos `discord-<id>`, que
+      // no es un UUID válido y hacía que Minecraft ni intentara descargar la skin.
+      uuid: mcOfflineUuid(playerName),
       accessToken: tokenData.access_token,
       avatar: discordUser.avatar ? avatarUrl(discordUser.id, discordUser.avatar) : undefined,
       expiresAt: Date.now() + tokenData.expires_in * 1000,

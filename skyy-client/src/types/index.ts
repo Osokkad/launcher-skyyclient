@@ -103,4 +103,19 @@ export interface LauncherUpdate {
   changelog?: string
 }
 
-export type Page = 'home' | 'play' | 'versions' | 'mods' | 'installations' | 'news' | 'novedades' | 'shop' | 'forum' | 'settings' | 'account' | 'downloads' | 'console'
+export type Page = 'home' | 'play' | 'versions' | 'mods' | 'installations' | 'news' | 'novedades' | 'shop' | 'forum' | 'settings' | 'account' | 'downloads' | 'console' | 'personalizar'
+
+export type SkinModel = 'classic' | 'slim'
+
+export interface SavedSkin {
+  id: string
+  name: string
+  model: SkinModel
+  createdAt: number
+  dataUrl: string
+}
+
+export interface SkinsState {
+  active: string | null
+  skins: SavedSkin[]
+}

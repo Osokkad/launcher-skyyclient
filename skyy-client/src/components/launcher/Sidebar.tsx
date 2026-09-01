@@ -9,6 +9,8 @@ import {
   Sparkles,
   Store,
   MessageCircle,
+  Shirt,
+  Terminal,
 } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { toast } from '@/store/toast'
@@ -25,7 +27,9 @@ interface NavItem {
 const NAV: NavItem[] = [
   { key: 'home', label: 'Inicio', icon: <Home size={24} /> },
   { key: 'mods', label: 'Mods', icon: <Package size={24} /> },
+  { key: 'personalizar', label: 'Personalizar', icon: <Shirt size={24} /> },
   { key: 'novedades', label: 'Novedades', icon: <Sparkles size={24} /> },
+  { key: 'console', label: 'Consola', icon: <Terminal size={24} /> },
   { key: 'shop', label: 'Tienda', icon: <Store size={24} />, href: 'https://skyyclient.vercel.app/' },
   { key: 'forum', label: 'Foro', icon: <MessageCircle size={24} />, href: 'https://discord.gg/VrETNfpeRC' },
 ]
@@ -68,7 +72,7 @@ export function Sidebar() {
 
   return (
     <aside className="w-64 shrink-0 flex flex-col bg-[#000000] border-r border-black overflow-hidden">
-      <nav className="flex-1 px-3 pt-4 pb-4 space-y-4">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-4 pb-4 space-y-4">
         {NAV.map((item) => (
           <button
             key={item.key}

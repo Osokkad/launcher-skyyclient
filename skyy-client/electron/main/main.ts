@@ -24,6 +24,7 @@ import { discordLogin } from './auth/discord'
 import { emitLog, getRecentLogs, subscribeToLogs, clearLogBuffer } from './console'
 import { getNews } from '../data/news'
 import { registerUpdateIpc, startUpdateCheck, setUpdateSender } from './updates'
+import { registerSkinsIpc } from './skins'
 import { startRichPresence, setPlaying, setIdle, stopRichPresence } from './rpc'
 import { startOnlineTracking, setOnlineSender, getOnlineCount } from './online'
 import { searchMods, getModVersions, downloadMod, getInstalledMods, uninstallMod, MOD_CATEGORIES } from './minecraft/mods'
@@ -374,6 +375,7 @@ app.whenReady().then(() => {
   setUpdateSender(sendToRenderer)
   setOnlineSender(sendToRenderer)
   registerUpdateIpc()
+  registerSkinsIpc()
   broadcastTasks()
   broadcastLogs()
 

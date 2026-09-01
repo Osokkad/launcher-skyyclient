@@ -6,6 +6,7 @@ import { getVersionsDir, getMinecraftDir, getLibrariesDir, getAssetsDir } from '
 import { getStoredAccount } from '../auth/microsoft'
 import { emitLog } from '../console'
 import { evalRules, currentOs, nativeLibApplies } from './platform'
+import { prepareSkinInjection } from '../skin-server'
 
 interface Artifact {
   path?: string
@@ -53,8 +54,22 @@ export function setGameStateChangedCallback(cb: (running: boolean, versionId: st
   onGameStateChanged = cb
 }
 
-function tokenStore(meta: VersionManifest, profile: MinecraftProfile, account: MicrosoftAccount) {
+function tokenStore(
+  meta: VersionManifest,
+  profile: MinecraftProfile,
+  account: MicrosoftAccount,
+  skinInjectionActive = false
+) {
   const isOffline = account.accessToken === 'offline'
+  // Cuando authlib-injector está activo, tenemos que hacer que la sesión luzca
+  // como una cuenta Yggdrasil "real": userType=msa + accessToken no vacío.
+  // De lo contrario, Minecraft detecta la cuenta offline y no llama al
+  // sessionserver, por lo que la skin custom nunca se descarga.
+  const spoofYggdrasil = isOffline && skinInjectionActive
+  const fakeToken = spoofYggdrasil
+    ? 'skyy_' + account.uuid.replace(/-/g, '').slice(0, 32)
+    : null
+
   return {
     auth_player_name: account.username,
     version_name: meta.id,
@@ -62,10 +77,10 @@ function tokenStore(meta: VersionManifest, profile: MinecraftProfile, account: M
     assets_root: getAssetsDir(),
     assets_index_name: meta.assetIndex.id,
     auth_uuid: account.uuid,
-    auth_access_token: isOffline ? '0' : account.accessToken,
+    auth_access_token: isOffline ? (fakeToken ?? '0') : account.accessToken,
     clientid: 'skyy-client',
     auth_xuid: '',
-    user_type: isOffline ? 'legacy' : 'msa',
+    user_type: spoofYggdrasil ? 'msa' : isOffline ? 'legacy' : 'msa',
     version_type: 'release',
     user_properties: '{}',
   }
@@ -116,9 +131,10 @@ function resolveLibPath(
   meta: VersionManifest,
   profile: MinecraftProfile,
   account: MicrosoftAccount,
-  features?: Record<string, boolean>
+  features?: Record<string, boolean>,
+  skinInjectionActive = false
 ): string[] {
-  const tokens = tokenStore(meta, profile, account)
+  const tokens = tokenStore(meta, profile, account, skinInjectionActive)
   const out: string[] = []
   for (const item of fleet) {
     if (typeof item === 'string') {
@@ -135,9 +151,10 @@ function resolveLibPath(
 function resolveGameArgs(
   meta: VersionManifest,
   profile: MinecraftProfile,
-  account: MicrosoftAccount
+  account: MicrosoftAccount,
+  skinInjectionActive = false
 ): string[] {
-  const tokens = tokenStore(meta, profile, account)
+  const tokens = tokenStore(meta, profile, account, skinInjectionActive)
   const args: string[] = []
 
   // Launcher features — determines which conditional args are included.
@@ -150,7 +167,7 @@ function resolveGameArgs(
 
   // Modern argument format
   if (meta.arguments?.game?.length) {
-    args.push(...resolveLibPath(meta.arguments.game as never, meta, profile, account, features))
+    args.push(...resolveLibPath(meta.arguments.game as never, meta, profile, account, features, skinInjectionActive))
   } else if (meta.minecraftArguments) {
     // Legacy format (<= 1.12)
     args.push(...meta.minecraftArguments.trim().split(/\s+/).map((a) => substituteToken(a, tokens)))
@@ -278,7 +295,16 @@ async function launchWithProfile(
 
   const nativesDir = path.join(getMinecraftDir(), 'natives', meta.id, currentOs())
   const classpath = buildClasspath(meta)
-  const gameArgs = resolveGameArgs(meta, profile, account)
+
+  // Inyección de skin custom vía authlib-injector — funciona en 1.7.10+ (todas las versiones modernas).
+  // Descarga el .jar la primera vez y levanta un skin-server local que sirve la skin activa.
+  // Se prepara antes de armar los args porque cambia el user_type/accessToken.
+  const skinInjection = await prepareSkinInjection()
+  if (skinInjection) {
+    emitLog('INFO', 'authlib-injector activado — la skin custom se aplicará en el juego')
+  }
+
+  const gameArgs = resolveGameArgs(meta, profile, account, !!skinInjection)
   const jvmArgs = resolveJvmArgs(meta, profile, account)
 
   const maxMem = profile.memory * 1024
@@ -288,6 +314,7 @@ async function launchWithProfile(
     `-Xmx${maxMem}M`,
     `-Xms${minMem}M`,
     '-Djava.net.preferIPv4Stack=true',
+    ...(skinInjection?.jvmArgs ?? []),
     ...(profile.jvmArgs ?? []),
     `-Djava.library.path=${nativesDir}`,
     '-Dminecraft.launcher.brand=skyy-client',

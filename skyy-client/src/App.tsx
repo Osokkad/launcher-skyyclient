@@ -24,6 +24,7 @@ import Downloads from '@/pages/Downloads'
 import Console from '@/pages/Console'
 import Novedades from '@/pages/Novedades'
 import Shop from '@/pages/Shop'
+import Personalizar from '@/pages/Personalizar'
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="/mods" element={<Mods />} />
             <Route path="/novedades" element={<Novedades />} />
             <Route path="/shop" element={<Shop />} />
+            <Route path="/personalizar" element={<Personalizar />} />
             <Route path="/installations" element={<Installations />} />
             <Route path="/news" element={<Navigate to="/novedades" replace />} />
             <Route path="/settings" element={<Settings />} />

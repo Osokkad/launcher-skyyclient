@@ -11,6 +11,9 @@ import type {
   MinecraftProfile,
   NewsItem,
   DownloadTask,
+  SavedSkin,
+  SkinModel,
+  SkinsState,
 } from './index'
 
 export interface SkyyAPI {
@@ -154,6 +157,13 @@ export interface SkyyAPI {
     physicalHeight: number
     scaleFactor: number
   }>
+
+  // Skins
+  listSkins: () => Promise<SkinsState>
+  getSkin: (id: string) => Promise<SavedSkin | null>
+  saveSkin: (payload: { name: string; model: SkinModel; data: ArrayBuffer }) => Promise<SavedSkin>
+  deleteSkin: (id: string) => Promise<SkinsState>
+  setActiveSkin: (id: string | null) => Promise<SkinsState>
 }
 
 declare global {

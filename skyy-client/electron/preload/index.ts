@@ -106,6 +106,14 @@ const api: SkyyAPI = {
   // System info
   getSystemRam: () => ipcRenderer.invoke('system:ram'),
   getSystemResolution: () => ipcRenderer.invoke('system:resolution'),
+
+  // Skins
+  listSkins: () => ipcRenderer.invoke('skins:list'),
+  getSkin: (id: string) => ipcRenderer.invoke('skins:get', id),
+  saveSkin: (payload: { name: string; model: 'classic' | 'slim'; data: ArrayBuffer }) =>
+    ipcRenderer.invoke('skins:save', payload),
+  deleteSkin: (id: string) => ipcRenderer.invoke('skins:delete', id),
+  setActiveSkin: (id: string | null) => ipcRenderer.invoke('skins:setActive', id),
 }
 
 contextBridge.exposeInMainWorld('skyy', api)

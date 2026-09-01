@@ -35,8 +35,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <div className="absolute bottom-1.5 right-3 text-xs font-bold text-skyy-violet tracking-[0.18em] pointer-events-none select-none">
-        v1.0.19
+      <div className="absolute bottom-1.5 right-3 text-xs font-bold text-white tracking-[0.18em] pointer-events-none select-none">
+        v2.0.0-BETA
       </div>
       <ToastContainer />
       <UpdateBanner />

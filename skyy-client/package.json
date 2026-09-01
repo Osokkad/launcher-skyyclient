@@ -1,6 +1,6 @@
 {
   "name": "skyy-client",
-  "version": "1.0.19",
+  "version": "2.0.0-beta",
   "description": "SKYY CLIENT - Modern Minecraft Java Edition launcher",
   "author": "SKYY CLIENT",
   "main": "dist-electron/electron/main/main.js",
@@ -10,7 +10,9 @@
     "dev": "concurrently -k \"npm:dev:vite\" \"npm:dev:electron\"",
     "dev:vite": "vite",
     "dev:electron": "wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .",
-    "build": "npm run build:renderer && npm run build:electron",
+    "icons": "node scripts/build-icon.js",
+    "rebuild": "electron-rebuild -f -w better-sqlite3",
+    "build": "npm run icons && npm run build:renderer && npm run build:electron",
     "build:renderer": "vite build",
     "build:electron": "tsc -p tsconfig.electron.json",
     "start": "electron .",
@@ -52,6 +54,7 @@
   "build": {
     "appId": "com.skyy.client",
     "productName": "SKYY CLIENT",
+    "artifactName": "SKYY-CLIENT-Setup-${version}.${ext}",
     "asar": true,
     "directories": {
       "output": "release"
@@ -68,9 +71,22 @@
       "dist-electron/**"
     ],
     "extraResources": [
-      { "from": "resources/icon.ico", "to": "resources/icon.ico" },
-      { "from": "resources/installer-header.bmp", "to": "resources/installer-header.bmp" },
-      { "from": "resources/installer-sidebar.bmp", "to": "resources/installer-sidebar.bmp" }
+      {
+        "from": "resources/icon.ico",
+        "to": "resources/icon.ico"
+      },
+      {
+        "from": "public/icono.png",
+        "to": "icono.png"
+      },
+      {
+        "from": "resources/installer-header.bmp",
+        "to": "resources/installer-header.bmp"
+      },
+      {
+        "from": "resources/installer-sidebar.bmp",
+        "to": "resources/installer-sidebar.bmp"
+      }
     ],
     "win": {
       "target": [

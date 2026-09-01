@@ -55,8 +55,8 @@ function makeStars(count: number, maxSize: number, topRange: number): Star[] {
 }
 
 export function SkyyLoader({
-  label = 'SKYY CLIENT',
-  tagline = 'Elevate Your Game',
+  label = 'SKYYCLIENT',
+  tagline = '',
   ready = false,
   onContinue,
 }: SkyyLoaderProps) {
@@ -250,15 +250,15 @@ export function SkyyLoader({
           align-items: center;
           gap: 10px;
           font-family: 'BBH Bogle', system-ui, sans-serif;
-          font-size: 14px;
+          font-size: 17px;
           font-weight: 700;
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #ffffff;
           background: linear-gradient(135deg, #8000F0, #C000F0, #F000F0);
           border: none;
-          border-radius: 10px;
-          padding: 13px 30px;
+          border-radius: 12px;
+          padding: 16px 38px;
           cursor: pointer;
           pointer-events: auto;
           box-shadow: 0 0 26px -6px rgba(240, 0, 240, 0.7);
@@ -288,7 +288,7 @@ export function SkyyLoader({
           font-size: 11px;
           font-weight: 700;
           letter-spacing: 0.1em;
-          color: #8000F0;
+          color: #ffffff;
           z-index: 4;
         }
         /* fundido a negro al continuar */
@@ -381,7 +381,7 @@ export function SkyyLoader({
 
       <div className="skyy-loader__text">
         <div className="skyy-loader__title">{label}</div>
-        <div className="skyy-loader__tagline">{tagline}</div>
+        {tagline && <div className="skyy-loader__tagline">{tagline}</div>}
         {ready ? (
           <button
             type="button"
@@ -389,7 +389,7 @@ export function SkyyLoader({
             onClick={handleContinue}
             disabled={exiting}
           >
-            Continuar al launcher
+            Continuar launcher
             <span className="arrow" aria-hidden="true">&#8594;</span>
           </button>
         ) : (
@@ -401,7 +401,7 @@ export function SkyyLoader({
         )}
       </div>
 
-      <div className="skyy-loader__version">v1.0.19</div>
+      <div className="skyy-loader__version">v2.0.0-BETA</div>
 
       <div className={`skyy-loader__fade${exiting ? ' is-on' : ''}`} />
     </div>

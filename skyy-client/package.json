@@ -1,6 +1,6 @@
 {
   "name": "skyy-client",
-  "version": "2.0.0-beta",
+  "version": "1.5.0",
   "description": "SKYY CLIENT - Modern Minecraft Java Edition launcher",
   "author": "SKYY CLIENT",
   "main": "dist-electron/electron/main/main.js",

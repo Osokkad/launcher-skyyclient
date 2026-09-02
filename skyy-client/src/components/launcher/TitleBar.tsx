@@ -17,20 +17,19 @@ function OnlineIndicator() {
 
   return (
     <div
-      className="group relative flex items-center gap-2 px-3 h-9 rounded-full bg-gradient-to-r from-emerald-500/15 via-emerald-400/10 to-emerald-500/15 border border-emerald-400/25 shadow-[0_0_12px_-4px_rgba(16,185,129,0.6)] transition-all hover:border-emerald-400/50"
+      className="group relative flex items-center gap-1.5 px-2.5 h-7 rounded-md bg-gradient-to-r from-emerald-500/15 via-emerald-400/10 to-emerald-500/15 border border-emerald-400/25 shadow-[0_0_12px_-4px_rgba(16,185,129,0.6)] transition-all hover:border-emerald-400/50 whitespace-nowrap"
       title={`${count} jugador${count !== 1 ? 'es' : ''} conectado${count !== 1 ? 's' : ''} al launcher`}
     >
-      <span className="relative flex h-2 w-2 shrink-0">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-      </span>
       <Globe2
-        size={14}
-        className="text-emerald-300 animate-[spin_16s_linear_infinite]"
+        size={13}
+        className="text-emerald-300 animate-[spin_16s_linear_infinite] shrink-0"
         strokeWidth={2.4}
       />
-      <span className="text-xs font-extrabold text-emerald-300 tabular-nums tracking-wide">
+      <span className="text-[11px] font-extrabold leading-none text-emerald-300 tabular-nums tracking-wide">
         {count}
+      </span>
+      <span className="text-[11px] font-extrabold leading-none text-emerald-300 tracking-wide">
+        en línea
       </span>
     </div>
   )

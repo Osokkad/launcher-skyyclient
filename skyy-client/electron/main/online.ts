@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { app } from 'electron'
 import { emitLog } from './console'
 
-const API_URL = 'https://skyyclient.vercel.app/api/online'
+const API_URL = 'https://skyyclient.site/api/online'
 const HEARTBEAT_INTERVAL = 1_000
 
 let deviceId: string = ''

@@ -2,7 +2,7 @@ import { Client } from '@xhayper/discord-rpc'
 import { emitLog } from './console'
 
 const CLIENT_ID = '1542876598825517066'
-const DISCORD_INVITE = 'https://discord.gg/VrETNfpeRC'
+const DISCORD_INVITE = 'https://discord.gg/8BAfv3c4eJ'
 const DOWNLOAD_URL = 'https://github.com/SkyyClient/launcher-updates/releases/latest'
 
 const RETRY_INTERVAL = 15_000

@@ -30,8 +30,8 @@ const NAV: NavItem[] = [
   { key: 'personalizar', label: 'Personalizar', icon: <Shirt size={24} /> },
   { key: 'novedades', label: 'Novedades', icon: <Sparkles size={24} /> },
   { key: 'console', label: 'Consola', icon: <Terminal size={24} /> },
-  { key: 'shop', label: 'Tienda', icon: <Store size={24} />, href: 'https://skyyclient.vercel.app/' },
-  { key: 'forum', label: 'Foro', icon: <MessageCircle size={24} />, href: 'https://discord.gg/VrETNfpeRC' },
+  { key: 'shop', label: 'Tienda', icon: <Store size={24} />, href: 'https://skyyclient.site/' },
+  { key: 'forum', label: 'Foro', icon: <MessageCircle size={24} />, href: 'https://discord.gg/8BAfv3c4eJ' },
 ]
 
 export function Sidebar() {

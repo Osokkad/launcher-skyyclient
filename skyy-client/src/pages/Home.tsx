@@ -460,11 +460,11 @@ export default function Home() {
             </h2>
             <div className="grid grid-cols-6 gap-2">
               <SocialLink href="https://youtube.com/@TuCanal" icon={<YoutubeIcon />} label="YouTube" color="hover:bg-red-500/20 hover:text-red-400" />
-              <SocialLink href="https://instagram.com/tuusuario" icon={<InstagramIcon />} label="Instagram" color="hover:bg-pink-500/20 hover:text-pink-400" />
-              <SocialLink href="https://tiktok.com/@tuusuario" icon={<TiktokIcon />} label="TikTok" color="hover:bg-white/10 hover:text-white" />
+              <SocialLink href="https://www.instagram.com/skyyclient" icon={<InstagramIcon />} label="Instagram" color="hover:bg-pink-500/20 hover:text-pink-400" />
+              <SocialLink href="https://www.tiktok.com/@skyyclient_oficial1?lang=es" icon={<TiktokIcon />} label="TikTok" color="hover:bg-white/10 hover:text-white" />
               <SocialLink href="https://twitter.com/tuusuario" icon={<TwitterIcon />} label="Twitter" color="hover:bg-sky-500/20 hover:text-sky-400" />
               <SocialLink href="https://facebook.com/tuusuario" icon={<FacebookIcon />} label="Facebook" color="hover:bg-blue-500/20 hover:text-blue-400" />
-              <SocialLink href="https://discord.gg/VrETNfpeRC" icon={<DiscordIcon />} label="Discord" color="hover:bg-[#5865F2]/20 hover:text-[#5865F2]" />
+              <SocialLink href="https://discord.gg/8BAfv3c4eJ" icon={<DiscordIcon />} label="Discord" color="hover:bg-[#5865F2]/20 hover:text-[#5865F2]" />
             </div>
           </div>
         </div>

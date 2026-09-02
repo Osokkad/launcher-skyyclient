@@ -8,8 +8,8 @@ import { mcOfflineUuid } from './mc-uuid'
 const DISCORD_CLIENT_ID = '1542876598825517066'
 const REDIRECT_PORT = 29347
 const SCOPE = 'identify'
-const DISCORD_SERVER_INVITE = 'https://discord.com/invite/u2KXcKdQTR'
-const PROXY_BASE = 'https://skyyclient.vercel.app/api'
+const DISCORD_SERVER_INVITE = 'https://discord.gg/8BAfv3c4eJ'
+const PROXY_BASE = 'https://skyyclient.site/api'
 
 interface ProxyTokenResponse {
   access_token: string

@@ -26,7 +26,7 @@ import Novedades from '@/pages/Novedades'
 import Shop from '@/pages/Shop'
 import Personalizar from '@/pages/Personalizar'
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, version }: { children: React.ReactNode; version: string }) {
   return (
     <div className="h-screen flex flex-col bg-[#000000] overflow-hidden relative">
       <TitleBar />
@@ -36,9 +36,11 @@ function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <div className="absolute bottom-1.5 right-3 text-xs font-bold text-white tracking-[0.18em] pointer-events-none select-none">
-        v2.0.0-BETA
-      </div>
+      {version && (
+        <div className="absolute bottom-1.5 right-3 text-xs font-bold text-white tracking-[0.18em] pointer-events-none select-none">
+          v{version}
+        </div>
+      )}
       <ToastContainer />
       <UpdateBanner />
       <ClosingScreen />
@@ -50,10 +52,15 @@ export default function App() {
   const initialized = useSkyyStore((s) => s.initialized)
   const bootstrap = useSkyyStore((s) => s.bootstrap)
   const [entered, setEntered] = useState(false)
+  const [appVersion, setAppVersion] = useState('')
 
   useEffect(() => {
     if (!initialized) void bootstrap()
   }, [initialized, bootstrap])
+
+  useEffect(() => {
+    window.skyy?.getAppInfo?.().then((info) => setAppVersion(info?.version ?? '')).catch(() => {})
+  }, [])
 
   if (!entered) {
     return (
@@ -64,7 +71,7 @@ export default function App() {
   return (
     <div className="app-enter">
       <HashRouter>
-        <Shell>
+        <Shell version={appVersion}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/play" element={<Play />} />

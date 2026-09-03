@@ -397,7 +397,7 @@ app.whenReady().then(() => {
       const fresh = await getNews()
       sendToRenderer('news:update', fresh)
     } catch {}
-  }, 1_000)
+  }, 120_000)
 
   startOnlineTracking()
 

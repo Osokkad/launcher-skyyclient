@@ -12,15 +12,10 @@ import type {
   LauncherUpdate,
 } from '@/types'
 
-function offlineUuid(name: string): string {
-  const input = 'OfflinePlayer:' + name
-  let hash = 0
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash << 5) - hash + input.charCodeAt(i)
-    hash |= 0
-  }
-  return '00000000-0000-0000-0000-' + Math.abs(hash).toString(16).padStart(12, '0').slice(-12)
-}
+// UUID vacío — el main proceso (token-store.ts) lo regenera al formato Java v3
+// correcto vía `mcOfflineUuid()` la primera vez que se lee la cuenta. Mantenerlo
+// aquí evita duplicar el algoritmo MD5 en el renderer.
+const PLACEHOLDER_UUID = '00000000-0000-0000-0000-000000000000'
 
 interface SkyyState {
   // bootstrap state
@@ -77,7 +72,7 @@ interface SkyyState {
   setLogs: (entries: LogEntry[]) => void
   setUpdate: (update: LauncherUpdate) => void
   logout: () => Promise<void>
-  loginOffline: (name: string) => void
+  loginOffline: (name: string) => Promise<void>
   loginDiscord: () => Promise<void>
   setGameRunning: (running: boolean, versionId: string | null) => void
 }
@@ -192,16 +187,21 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
     set({ account: null })
   },
 
-  loginOffline: (name: string) => {
-    const offlineAccount: MicrosoftAccount = {
+  loginOffline: async (name: string) => {
+    // Guardamos con un UUID placeholder; el main proceso (token-store.ts)
+    // regenera el UUID al formato MD5 v3 correcto la primera vez que se
+    // vuelve a leer la cuenta. Luego releemos para tener el UUID definitivo
+    // en el store.
+    const draft: MicrosoftAccount = {
       username: name,
-      uuid: offlineUuid(name),
+      uuid: PLACEHOLDER_UUID,
       accessToken: 'offline',
       avatar: undefined,
       expiresAt: undefined,
     }
-    window.skyy.saveOfflineAccount(offlineAccount)
-    set({ account: offlineAccount })
+    window.skyy.saveOfflineAccount(draft)
+    const stored = await window.skyy.getAccount()
+    set({ account: stored ?? draft })
   },
 
   loginDiscord: async () => {

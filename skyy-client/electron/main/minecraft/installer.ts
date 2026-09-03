@@ -156,7 +156,6 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
       const objectsDir = path.join(assetDir, 'objects')
       fs.mkdirSync(objectsDir, { recursive: true })
       const entries = Object.entries(objects)
-      let assetCount = 0
       const existing = new Set<string>()
       const walk = (dir: string) => {
         for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -168,25 +167,49 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
       if (fs.existsSync(objectsDir)) {
         try { walk(objectsDir) } catch { /* ignore */ }
       }
+
+      // Filtrar los que ya están en disco antes de meterlos al pool
+      const pending: Array<[string, { hash: string; size: number }]> = []
+      let alreadyDownloaded = 0
       for (const [key, obj] of entries) {
         if (!obj?.hash) continue
         const hashPath = path.join(objectsDir, obj.hash.slice(0, 2), obj.hash)
         if (existing.has(path.basename(hashPath)) || fs.existsSync(hashPath)) {
-          assetCount++
+          alreadyDownloaded++
           continue
         }
-        await downloadFile(
-          `https://resources.download.minecraft.net/${obj.hash.slice(0, 2)}/${obj.hash}`,
-          hashPath,
-          {
-            taskId: `${taskId}-obj-${assetCount}`,
-            name: `asset ${key}`,
-            category: 'assets',
-            expectedSize: obj.size,
-          }
-        )
-        assetCount++
+        pending.push([key, obj])
       }
+
+      // Descarga con concurrencia limitada — Minecraft tiene miles de assets;
+      // serial toma 10-15 min, paralelo con 8 workers baja a ~2 min.
+      const CONCURRENCY = 8
+      let assetCount = alreadyDownloaded
+      let cursor = 0
+      const total = pending.length
+      const worker = async () => {
+        while (cursor < total) {
+          const idx = cursor++
+          const [key, obj] = pending[idx]
+          const hashPath = path.join(objectsDir, obj.hash.slice(0, 2), obj.hash)
+          try {
+            await downloadFile(
+              `https://resources.download.minecraft.net/${obj.hash.slice(0, 2)}/${obj.hash}`,
+              hashPath,
+              {
+                taskId: `${taskId}-obj-${idx}`,
+                name: `asset ${key}`,
+                category: 'assets',
+                expectedSize: obj.size,
+              }
+            )
+            assetCount++
+          } catch (err) {
+            emitLog('WARNING', `Asset ${key} falló: ${err instanceof Error ? err.message : String(err)}`)
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total || 1) }, () => worker()))
       emitLog('INFO', `Downloaded ${assetCount} assets for ${id}`)
     }
 

@@ -29,10 +29,6 @@ function avatarUrl(userId: string, avatarHash: string): string {
 }
 
 export async function discordLogin(): Promise<MicrosoftAccount | null> {
-  if (DISCORD_SERVER_INVITE) {
-    await shell.openExternal(DISCORD_SERVER_INVITE)
-  }
-
   try {
     emitLog('INFO', 'Iniciando login con Discord')
 

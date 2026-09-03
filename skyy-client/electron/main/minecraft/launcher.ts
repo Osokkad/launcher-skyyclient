@@ -193,11 +193,12 @@ function resolveJvmArgs(
   profile: MinecraftProfile,
   account: MicrosoftAccount
 ): string[] {
+  const { app } = require('electron') as typeof import('electron')
   const nativesDir = path.join(getMinecraftDir(), 'natives', meta.id, currentOs())
   const tokens: Record<string, string> = {
     natives_directory: nativesDir,
     launcher_name: 'skyy-client',
-    launcher_version: '1.0.0',
+    launcher_version: app.getVersion(),
     classpath: buildClasspath(meta),
     classpath_separator: process.platform === 'win32' ? ';' : ':',
     library_directory: getLibrariesDir(),
@@ -222,6 +223,8 @@ function resolveJvmArgs(
 async function launchWithProfile(
   profile: MinecraftProfile
 ): Promise<{ success: boolean; error?: string }> {
+  const { app } = await import('electron')
+  const launcherVersion = app.getVersion()
   const account = await getStoredAccount()
   if (!account) {
     emitLog('ERROR', 'No Microsoft account logged in')
@@ -318,7 +321,7 @@ async function launchWithProfile(
     ...(profile.jvmArgs ?? []),
     `-Djava.library.path=${nativesDir}`,
     '-Dminecraft.launcher.brand=skyy-client',
-    '-Dminecraft.launcher.version=1.0.0',
+    `-Dminecraft.launcher.version=${launcherVersion}`,
     ...jvmArgs,
     '-cp',
     classpath,

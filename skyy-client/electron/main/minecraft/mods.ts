@@ -173,8 +173,9 @@ export async function downloadMod(
     const buffer = Buffer.from(await res.arrayBuffer())
     fs.writeFileSync(destPath, buffer)
 
-    // Register as installed
-    const installed = loadInstalledMods()
+    // Register as installed (dedupe by filename para evitar duplicados si el user
+    // instala la misma version dos veces).
+    const installed = loadInstalledMods().filter((m) => m.filename !== file.filename)
     installed.push({
       slug: version.project_id,
       name: version.name,
@@ -239,5 +240,5 @@ export const MOD_CATEGORIES = [
   'redstone',
   'crafting',
   'mobs',
-  'dimensons',
+  'dimensions',
 ]

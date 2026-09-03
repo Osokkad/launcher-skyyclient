@@ -7,3 +7,6 @@ release/
 *.jsc
 .skyyclient/
 *.db
+
+# Cache local del manifest de Mojang (se regenera solo)
+versions.json

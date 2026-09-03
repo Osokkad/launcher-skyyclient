@@ -21,7 +21,6 @@ import Installations from '@/pages/Installations'
 import Settings from '@/pages/Settings'
 import Account from '@/pages/Account'
 import Downloads from '@/pages/Downloads'
-import Console from '@/pages/Console'
 import Novedades from '@/pages/Novedades'
 import Shop from '@/pages/Shop'
 import Personalizar from '@/pages/Personalizar'
@@ -85,7 +84,6 @@ export default function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/account" element={<Account />} />
             <Route path="/downloads" element={<Downloads />} />
-            <Route path="/console" element={<Console />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Shell>

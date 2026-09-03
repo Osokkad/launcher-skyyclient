@@ -97,7 +97,8 @@ function registerIpc() {
   ipcMain.handle('window:close', () => mainWindow?.close())
 
   ipcMain.handle('shell:openExternal', async (_e, url: string) => {
-    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+    // Aceptamos http/https (links) y mailto: (para el boton de soporte).
+    if (typeof url === 'string' && /^(https?:\/\/|mailto:)/i.test(url)) {
       await shell.openExternal(url)
     }
   })

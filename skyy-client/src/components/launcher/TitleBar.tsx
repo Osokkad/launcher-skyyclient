@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Minus, Square, X, Bell, Folder, Globe2 } from 'lucide-react'
+import { Minus, Square, X, Bell, Folder, Globe2, Headset } from 'lucide-react'
 import { toast } from '@/store/toast'
 import { useClosingStore } from '@/store/closing'
 
@@ -66,9 +66,16 @@ export function TitleBar() {
         className="flex items-center h-full"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
-        <div className="flex items-center mr-2">
+        <div className="flex items-center mr-0.5">
           <OnlineIndicator />
         </div>
+
+        <TitleBtn
+          onClick={() => window.skyy.openExternal('mailto:skyyclient@hotmail.com')}
+          title="Contactar soporte (skyyclient@hotmail.com)"
+        >
+          <Headset size={18} strokeWidth={2} />
+        </TitleBtn>
 
         <TitleBtn
           onClick={() => window.skyy.openAppFolder()}

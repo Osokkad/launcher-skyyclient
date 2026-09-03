@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { RefreshCw, Coffee, Database, Monitor, Check, AlertTriangle, Download, Loader2, FolderOpen, Trash2 } from 'lucide-react'
+import { RefreshCw, Coffee, Database, Monitor, Check, AlertTriangle, Loader2, FolderOpen, Trash2 } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
@@ -15,12 +15,6 @@ const RESOLUTIONS = [
   { w: 1920, h: 1080, label: '1920 × 1080 (Full HD)' },
   { w: 2560, h: 1440, label: '2560 × 1440 (2K)' },
   { w: 3840, h: 2160, label: '3840 × 2160 (4K)' },
-]
-
-const JAVA_RUNTIMES: Array<{ major: number; label: string; desc: string }> = [
-  { major: 8, label: 'Java 8', desc: 'Para Minecraft 1.8 - 1.16' },
-  { major: 17, label: 'Java 17', desc: 'Para Minecraft 1.17+ (actual)' },
-  { major: 21, label: 'Java 21', desc: 'Para Minecraft 1.20.5+' },
 ]
 
 export default function Settings() {
@@ -39,7 +33,6 @@ export default function Settings() {
 
   const [bundled, setBundled] = useState<JavaRuntime[]>([])
   const [systemJava, setSystemJava] = useState<Array<{ major: number; path: string }>>([])
-  const [downloading, setDownloading] = useState<number | null>(null)
   const [deletingVersion, setDeletingVersion] = useState<string | null>(null)
   const [deletingAll, setDeletingAll] = useState(false)
 
@@ -75,24 +68,6 @@ export default function Settings() {
       }
     } catch {
       // fallback
-    }
-  }
-
-  const handleDownloadJava = async (major: number) => {
-    if (downloading !== null) return
-    setDownloading(major)
-    try {
-      const runtime = await window.skyy.ensureJavaRuntime(major)
-      if (runtime) {
-        toast.success('Java instalado', `${runtime.name} listo`)
-      } else {
-        toast.error('No se pudo instalar Java', 'Revisa tu conexion a internet')
-      }
-    } catch {
-      toast.error('Error al instalar Java')
-    } finally {
-      setDownloading(null)
-      await refreshJava()
     }
   }
 
@@ -184,16 +159,24 @@ export default function Settings() {
 
       <div className="flex-1 overflow-y-auto px-6 pb-6 pt-6 flex flex-col gap-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Java runtime manager */}
+          {/* Java runtime — solo informativo, la descarga es automatica al jugar */}
           <GlassPanel className="p-6">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-9 h-9 rounded-xl bg-skyy-violet/15 border border-skyy-violet/20 flex items-center justify-center">
                 <Coffee size={18} className="text-skyy-violet" />
               </div>
-              <div>
+              <div className="flex-1">
                 <h3 className="text-base font-black text-skyy-text tracking-wider">JAVA</h3>
-                <p className="text-xs text-skyy-muted">El launcher instala el Java que cada version necesita</p>
+                <p className="text-xs text-skyy-muted">Se descarga automaticamente cuando jugas una version que lo necesita</p>
               </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<RefreshCw size={13} />}
+                onClick={() => void refreshJava()}
+              >
+                Refrescar
+              </Button>
             </div>
 
             <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
@@ -213,12 +196,12 @@ export default function Settings() {
               ) : (
                 <div className="flex items-center gap-2 text-xs text-skyy-muted">
                   <AlertTriangle size={14} className="text-amber-400" />
-                  Ninguno instalado todavia. Descargalos abajo o se bajaran solos al jugar.
+                  Ninguno instalado todavia. Al jugar cualquier version, el launcher bajara el Java que necesite.
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
+            <div className="rounded-xl bg-white/[0.03] p-4">
               <div className="text-xs text-skyy-muted mb-2">Java del sistema</div>
               {systemJava.length > 0 ? (
                 <div className="flex flex-col gap-1.5">
@@ -232,50 +215,6 @@ export default function Settings() {
               ) : (
                 <div className="text-xs text-skyy-muted">No se encontro Java en el sistema.</div>
               )}
-            </div>
-
-            <div className="text-xs text-skyy-muted mb-2">Descargar Java (necesario para jugar)</div>
-            <div className="flex flex-col gap-2">
-              {JAVA_RUNTIMES.map((j) => {
-                const installed = bundled.some((b) => b.major === j.major)
-                return (
-                  <div
-                    key={j.major}
-                    className="flex items-center justify-between rounded-lg bg-white/[0.03] border border-black px-3 py-2"
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-skyy-text">{j.label}</div>
-                      <div className="text-[10px] text-skyy-muted">{j.desc}</div>
-                    </div>
-                    {installed ? (
-                      <span className="flex items-center gap-1 text-[11px] text-emerald-400">
-                        <Check size={13} /> Instalado
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        icon={downloading === j.major ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                        onClick={() => void handleDownloadJava(j.major)}
-                        disabled={downloading !== null}
-                      >
-                        {downloading === j.major ? 'Descargando...' : 'Descargar'}
-                      </Button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="mt-3 flex">
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={<RefreshCw size={13} />}
-                onClick={() => void refreshJava()}
-              >
-                Refrescar
-              </Button>
             </div>
           </GlassPanel>
 

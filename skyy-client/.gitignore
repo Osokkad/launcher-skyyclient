@@ -8,5 +8,6 @@ release/
 .skyyclient/
 *.db
 
-# Cache local del manifest de Mojang (se regenera solo)
-versions.json
+# Cache local del manifest de Mojang en el root (se regenera solo)
+# Nota: NO matchear src/data/versions.json que sí es catálogo de la app.
+/versions.json

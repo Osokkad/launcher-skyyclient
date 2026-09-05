@@ -87,13 +87,21 @@ export function extractZip(
 ): void {
   const entries = readCentralDirectory(zipBuffer)
   fs.mkdirSync(outputDir, { recursive: true })
+  const outputResolved = path.resolve(outputDir)
 
   for (const entry of entries) {
     const name = entry.name.replace(/\\/g, '/')
-    // Skip directories, absolute paths and anything trying to escape outputDir
+    // Skip directories, absolute paths y cualquier cosa que intente escapar outputDir.
     if (name.endsWith('/')) continue
     if (name.startsWith('/') || name.includes('..')) continue
+    // Windows tiene un vector adicional: `C:/foo` es absoluto vía drive letter y
+    // path.join respeta el drive de la parte derecha. El check `startsWith('/')`
+    // no lo atrapa. Validamos siempre que el path resuelto quede DENTRO de outputDir.
+    if (/^[a-zA-Z]:/.test(name)) continue
     if (excludes.some((ex) => name === ex || name.startsWith(ex.replace(/\/?$/, '/')))) continue
+
+    const destPath = path.resolve(outputDir, name)
+    if (!destPath.startsWith(outputResolved + path.sep) && destPath !== outputResolved) continue
 
     const data = getEntryData(zipBuffer, entry)
     if (!data) continue
@@ -111,7 +119,6 @@ export function extractZip(
       continue
     }
 
-    const destPath = path.join(outputDir, name)
     fs.mkdirSync(path.dirname(destPath), { recursive: true })
     fs.writeFileSync(destPath, content)
   }
@@ -151,7 +158,12 @@ export function extractNatives(zipPath: string, outputDir: string): number {
       continue
     }
 
-    const destPath = path.join(outputDir, path.basename(name))
+    // path.basename() ya elimina cualquier segmento de directorio, así que un
+    // entry como "../../evil.dll" se aplana a "evil.dll" y no puede escapar.
+    // Aun así validamos por consistencia con extractZip.
+    const baseName = path.basename(name)
+    if (!baseName || baseName.startsWith('.')) continue
+    const destPath = path.join(outputDir, baseName)
     fs.writeFileSync(destPath, content)
     count++
   }

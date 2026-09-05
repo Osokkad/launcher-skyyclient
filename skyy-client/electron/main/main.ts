@@ -43,8 +43,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 720,
-    minWidth: 1024,
-    minHeight: 700,
+    resizable: false,
     backgroundColor: '#050816',
     title: 'SKYY CLIENT',
     frame: false,
@@ -316,13 +315,34 @@ function checkIntegrity(): boolean {
   const current = getJscHashes()
   if (Object.keys(current).length === 0) return true
 
-  try {
-    if (!fs.existsSync(integrityFile)) {
-      saveIntegrity(integrityFile, current)
-      return true
-    }
+  if (!fs.existsSync(integrityFile)) {
+    try { saveIntegrity(integrityFile, current) } catch { /* ignore */ }
+    return true
+  }
 
-    const raw = JSON.parse(fs.readFileSync(integrityFile, 'utf-8'))
+  // Parseo del wrapper JSON: si falla, el archivo está corrupto → regenerar.
+  let raw: { iv?: string; data?: string; tag?: string }
+  try {
+    raw = JSON.parse(fs.readFileSync(integrityFile, 'utf-8'))
+  } catch {
+    emitLog('WARNING', 'integrity.dat corrupto — regenerando')
+    try { saveIntegrity(integrityFile, current) } catch { /* ignore */ }
+    return true
+  }
+
+  if (!raw.iv || !raw.data || !raw.tag) {
+    try { saveIntegrity(integrityFile, current) } catch { /* ignore */ }
+    return true
+  }
+
+  // Intento de decrypt. Si falla (tag GCM mismatch), lo MÁS probable es que
+  // la key derivada del path del exe cambió — el user movió la instalación,
+  // reinstaló en otra carpeta, o Windows cambió el casing. Antes esto brickeaba
+  // el launcher sin recuperación. Ahora regeneramos silenciosamente: el
+  // trade-off es que un atacante que borre el archivo también evade la
+  // verificación, pero eso ya lo podía hacer antes (protección es débil de
+  // por sí; el hardening real vive en el flow de release y firmado).
+  try {
     const key = crypto.scryptSync(app.getPath('exe'), 'skyy-integrity', 32)
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'hex'))
     decipher.setAuthTag(Buffer.from(raw.tag, 'hex'))
@@ -331,19 +351,22 @@ function checkIntegrity(): boolean {
     const stored = JSON.parse(out) as { version?: string; hashes?: Record<string, string> }
 
     if (stored.version !== app.getVersion()) {
-      saveIntegrity(integrityFile, current)
+      try { saveIntegrity(integrityFile, current) } catch { /* ignore */ }
       return true
     }
 
     const storedHashes = stored.hashes ?? (stored as unknown as Record<string, string>)
     for (const [file, hash] of Object.entries(storedHashes)) {
       if (current[file] && current[file] !== hash) {
+        // Hash mismatch REAL (decrypt OK pero contenido cambió) → tamper explícito.
         emitLog('ERROR', `Integrity check failed: ${file}`)
         return false
       }
     }
     return true
-  } catch {
+  } catch (err) {
+    emitLog('WARNING', `integrity.dat no se pudo descifrar (probable reinstalación/mudanza) — regenerando: ${err instanceof Error ? err.message : String(err)}`)
+    try { saveIntegrity(integrityFile, current) } catch { /* ignore */ }
     return true
   }
 }

@@ -91,6 +91,8 @@ export async function downloadFile(
   const controller = new AbortController()
   abortControllers.set(taskId, controller)
 
+  let fileStream: fs.WriteStream | null = null
+
   try {
     task.status = 'downloading'
     task.current = 0
@@ -114,7 +116,7 @@ export async function downloadFile(
     task.total = total
 
     const reader = res.body.getReader()
-    const fileStream = fs.createWriteStream(destPath)
+    fileStream = fs.createWriteStream(destPath)
     let received = 0
     let lastChunkTime = Date.now()
     let lastChunkBytes = 0
@@ -127,7 +129,7 @@ export async function downloadFile(
       received += value.byteLength
       if (!fileStream.write(Buffer.from(value))) {
         await new Promise<void>((resolve) => {
-          fileStream.once('drain', resolve)
+          fileStream!.once('drain', resolve)
         })
         task.current = received
         task.total = total
@@ -153,14 +155,32 @@ export async function downloadFile(
     task.speed = 0
     // Await the stream flushing to disk before the caller reads the file.
     await new Promise<void>((resolve, reject) => {
-      fileStream.once('finish', resolve)
-      fileStream.once('error', reject)
-      fileStream.end()
+      fileStream!.once('finish', resolve)
+      fileStream!.once('error', reject)
+      fileStream!.end()
     })
+    fileStream = null
     task.status = 'completed'
     abortControllers.delete(taskId)
     notify(task)
   } catch (error) {
+    // CRÍTICO: si la descarga se corta a mitad (WiFi caído, HTTP error, cancel),
+    // hay que cerrar el stream Y borrar el destino. Sin esto queda un archivo
+    // parcial en disco que el installer trata como "ya descargado" (chequea
+    // solo existsSync). Resultado: JVM crashea con Invalid class file y
+    // "reinstalar" no arregla nada porque el archivo sigue existiendo.
+    if (fileStream) {
+      try {
+        await new Promise<void>((resolve) => {
+          fileStream!.once('close', () => resolve())
+          fileStream!.destroy()
+        })
+      } catch { /* ignore */ }
+    }
+    try {
+      if (fs.existsSync(destPath)) fs.unlinkSync(destPath)
+    } catch { /* ignore */ }
+
     if (controller.signal.aborted) {
       task.status = task.status === 'paused' ? 'paused' : 'cancelled'
     } else {

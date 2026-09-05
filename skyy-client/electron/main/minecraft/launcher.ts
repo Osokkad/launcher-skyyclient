@@ -3,7 +3,7 @@ import path from 'node:path'
 import { spawn, type ChildProcess } from 'node:child_process'
 import type { MinecraftProfile, MicrosoftAccount } from '../../../src/types'
 import { getVersionsDir, getMinecraftDir, getLibrariesDir, getAssetsDir } from './versions'
-import { getStoredAccount } from '../auth/microsoft'
+import { getStoredAccount, refreshAccountIfNeeded } from '../auth/microsoft'
 import { emitLog } from '../console'
 import { evalRules, currentOs, nativeLibApplies } from './platform'
 import { prepareSkinInjection } from '../skin-server'
@@ -223,12 +223,29 @@ function resolveJvmArgs(
 async function launchWithProfile(
   profile: MinecraftProfile
 ): Promise<{ success: boolean; error?: string }> {
+  // Guard doble launch: si un doble-click a Play spawnaba una segunda JVM,
+  // el handle `gameProcess` se sobrescribía y quedaba una instancia zombie
+  // consumiendo 4GB RAM sin forma de matarla desde el launcher.
+  if (gameProcess) {
+    emitLog('WARNING', 'Launch ignorado: ya hay una instancia de Minecraft corriendo')
+    return { success: false, error: 'Ya hay una instancia de Minecraft corriendo' }
+  }
+
   const { app } = await import('electron')
   const launcherVersion = app.getVersion()
-  const account = await getStoredAccount()
-  if (!account) {
+  const stored = await getStoredAccount()
+  if (!stored) {
     emitLog('ERROR', 'No Microsoft account logged in')
     return { success: false, error: 'Inicia sesión para jugar' }
+  }
+
+  // Refrescar el access token de Microsoft si expiró: sin esto, el token
+  // pasado como auth_access_token es inválido y Minecraft arranca sin skin
+  // ni acceso a multi online-mode.
+  const account = await refreshAccountIfNeeded(stored)
+  if (!account) {
+    emitLog('ERROR', 'La sesión de Microsoft expiró y no pudo refrescarse')
+    return { success: false, error: 'Tu sesión expiró. Por favor, inicia sesión de nuevo.' }
   }
 
   const metaPath = path.join(getVersionsDir(), profile.version, `${profile.version}.json`)
@@ -313,7 +330,7 @@ async function launchWithProfile(
   const maxMem = profile.memory * 1024
   const minMem = Math.min(256, maxMem)
 
-  const fullArgs = [
+  let fullArgs = [
     `-Xmx${maxMem}M`,
     `-Xms${minMem}M`,
     '-Djava.net.preferIPv4Stack=true',
@@ -329,10 +346,44 @@ async function launchWithProfile(
     ...gameArgs,
   ].filter(Boolean)
 
+  // Fix bug #11: CreateProcess de Windows tiene un techo de 32,767 chars para
+  // la command line completa. Con Fabric/Forge + 80-100 libs (típico modpack),
+  // el classpath solo puede superar los 40k chars → `spawn` falla con EINVAL
+  // y "el juego no arranca" sin explicación. Solución estándar de Java: escribir
+  // los args a un archivo y pasarle `@argfile` (Java 9+ lo soporta nativamente).
+  const totalCmdLen = javaExe.length + 1 + fullArgs.reduce((n, a) => n + a.length + 1, 0)
+  const CMDLINE_LIMIT = 30_000 // margen debajo del 32,767 real de Windows
+  const argFilePath = path.join(gameDir, '.skyy-argfile.txt')
+  let usedArgFile = false
+  if (process.platform === 'win32' && totalCmdLen > CMDLINE_LIMIT) {
+    // Encomillar cada arg para que espacios/backslashes no rompan el parser
+    // de `@argfile`. Java sigue las reglas de comillas de POSIX/Windows para
+    // este archivo, así que escapamos backslashes y comillas dobles.
+    const escape = (a: string) => `"${a.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+    fs.writeFileSync(argFilePath, fullArgs.map(escape).join('\n'), 'utf-8')
+    fullArgs = [`@${argFilePath}`]
+    usedArgFile = true
+    emitLog('INFO', `Classpath demasiado largo (${totalCmdLen} chars) — usando @argfile`)
+  }
+
   emitLog('INFO', `Launching ${profile.name} (${profile.version}${profile.modLoader !== 'vanilla' ? ' + ' + profile.modLoader : ''})`)
   emitLog('INFO', `Java: ${javaExe}`)
   emitLog('INFO', `Working directory: ${gameDir}`)
-  emitLog('INFO', `Command: ${javaExe} ${fullArgs.join(' ')}`)
+  if (!usedArgFile) {
+    // Redactar cualquier token/UUID auth de los logs — el emitLog termina en el
+    // buffer de consola y en bug reports que el user comparta.
+    const REDACTED = '<REDACTED>'
+    const safeArgs = fullArgs.map((a, i) => {
+      const prev = fullArgs[i - 1]
+      if (prev === '--accessToken' || prev === '--uuid' || prev === '--session') return REDACTED
+      if (a.startsWith('--accessToken=')) return `--accessToken=${REDACTED}`
+      if (a.startsWith('--session=')) return `--session=${REDACTED}`
+      return a
+    })
+    emitLog('INFO', `Command: ${javaExe} ${safeArgs.join(' ')}`)
+  } else {
+    emitLog('INFO', `Command: ${javaExe} @<argfile>`)
+  }
 
   try {
     gameProcess = spawn(javaExe, fullArgs, {
@@ -370,6 +421,11 @@ async function launchWithProfile(
     gameProcess = null
     gameVersionId = null
     onGameStateChanged?.(false, null)
+    // CRÍTICO: el argfile contiene el access token de Microsoft en cleartext.
+    // Nunca hay que dejarlo persistido más allá de la vida del proceso Java.
+    if (usedArgFile) {
+      try { fs.unlinkSync(argFilePath) } catch { /* ya no existe */ }
+    }
   })
 
   return { success: true }
@@ -499,13 +555,53 @@ export async function launchVersion(
 
 export function stopGame(): Promise<void> {
   return new Promise((resolve) => {
-    if (gameProcess) {
-      gameProcess.kill()
+    const proc = gameProcess
+    if (!proc) {
+      resolve()
+      return
+    }
+
+    // Fix bug #8: antes seteábamos gameProcess = null sincrónicamente después
+    // del kill() — pero en Windows kill() manda SIGTERM que la JVM ignora en
+    // muchos casos. Resultado: isGameRunning() mentía (decía "no está corriendo"
+    // cuando aún estaba viva), el user apretaba Play, se disparaba el bug #7.
+    // Ahora esperamos el 'exit' real. Si no muere en 5s, mandamos SIGKILL.
+    const cleanup = () => {
       gameProcess = null
       gameVersionId = null
       onGameStateChanged?.(false, null)
-      emitLog('INFO', 'Minecraft process stopped')
+      resolve()
     }
-    resolve()
+
+    let done = false
+    proc.once('exit', () => {
+      if (done) return
+      done = true
+      emitLog('INFO', 'Minecraft process stopped')
+      cleanup()
+    })
+
+    try {
+      proc.kill()
+    } catch (err) {
+      emitLog('WARNING', `kill() falló: ${err instanceof Error ? err.message : String(err)}`)
+    }
+
+    setTimeout(() => {
+      if (done) return
+      try {
+        // SIGKILL como último recurso — la JVM no puede ignorarlo.
+        proc.kill('SIGKILL')
+        emitLog('WARNING', 'Minecraft no respondió a SIGTERM, se forzó SIGKILL')
+      } catch { /* ya murió */ }
+      // Si tampoco el exit event dispara en otros 2s, resolvemos igual para
+      // no bloquear el shutdown de la app indefinidamente.
+      setTimeout(() => {
+        if (!done) {
+          done = true
+          cleanup()
+        }
+      }, 2_000)
+    }, 5_000)
   })
 }

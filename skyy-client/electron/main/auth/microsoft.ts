@@ -67,6 +67,65 @@ async function exchangeCodeForToken(authCode: string): Promise<TokenResponse> {
   return (await res.json()) as TokenResponse
 }
 
+async function refreshMsAccessToken(refreshToken: string): Promise<TokenResponse> {
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    refresh_token: refreshToken,
+    grant_type: 'refresh_token',
+    scope: 'XboxLive.signin offline_access',
+  })
+  const res = await fetch('https://login.microsoftonline.com/consumers/oauth2/v2.0/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  })
+  if (!res.ok) {
+    throw new Error(`Refresh failed: ${res.status} ${await res.text()}`)
+  }
+  return (await res.json()) as TokenResponse
+}
+
+/**
+ * Refresca la cuenta de Microsoft si el access token está expirado o a punto
+ * de expirar (margen 5 min). Corre la cadena completa MSA→XBL→XSTS→MC igual
+ * que el login inicial, pero sin abrir ventana. Devuelve la cuenta actualizada
+ * y persistida, o null si el refresh falla (típicamente porque el user revocó
+ * permisos y hay que re-loguear).
+ *
+ * Sin esto, después de ~24h el access token de Minecraft expira y las llamadas
+ * al sessionserver fallan silenciosamente: sin skin, sin multi online-mode.
+ */
+export async function refreshAccountIfNeeded(
+  account: MicrosoftAccount
+): Promise<MicrosoftAccount | null> {
+  // Cuentas offline / discord no tienen refreshToken — no aplica.
+  if (account.accessToken === 'offline' || !account.refreshToken) return account
+  const marginMs = 5 * 60 * 1000
+  if (account.expiresAt && account.expiresAt - Date.now() > marginMs) return account
+
+  try {
+    emitLog('INFO', 'Refrescando token de Microsoft...')
+    const tokenResponse = await refreshMsAccessToken(account.refreshToken)
+    const xbl = await xboxLiveAuthenticate(tokenResponse.access_token)
+    const userHash = (xbl.DisplayClaims as { xui: Array<{ uhs: string }> }).xui[0].uhs
+    const xsts = await xstsAuthenticate(xbl.Token)
+    const mc = await minecraftAuthenticate(userHash, xsts.Token)
+
+    const refreshed: MicrosoftAccount = {
+      ...account,
+      accessToken: mc.access_token,
+      refreshToken: tokenResponse.refresh_token ?? account.refreshToken,
+      expiresAt: Date.now() + mc.expires_in * 1000,
+    }
+    storeAccount(refreshed)
+    emitLog('INFO', 'Token de Microsoft refrescado OK')
+    return refreshed
+  } catch (err) {
+    emitLog('ERROR', `Refresh MS falló: ${err instanceof Error ? err.message : String(err)}`)
+    return null
+  }
+}
+
 async function xboxLiveAuthenticate(accessToken: string): Promise<XboxResponse> {
   const body = JSON.stringify({
     Properties: {

@@ -121,8 +121,25 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
   if (pathname === '/api/profiles/minecraft' && req.method === 'POST') {
     const account = await getStoredAccount()
     let body = ''
-    req.on('data', (c) => (body += c))
+    let bytes = 0
+    // Cap de 16KB — un batch legítimo de nombres son ~100 chars cada uno.
+    // Sin cap, cualquier proceso local (mod malicioso corriendo con la JVM,
+    // otro launcher, browser en dev) puede tirar el proceso mandando GBs.
+    const MAX_BODY = 16 * 1024
+    let aborted = false
+    req.on('data', (c: Buffer) => {
+      if (aborted) return
+      bytes += c.length
+      if (bytes > MAX_BODY) {
+        aborted = true
+        try { res.writeHead(413, { 'Content-Type': 'application/json' }); res.end('{"error":"PayloadTooLarge"}') } catch { /* ignore */ }
+        req.destroy()
+        return
+      }
+      body += c.toString('utf-8')
+    })
     req.on('end', () => {
+      if (aborted) return
       try {
         const names = JSON.parse(body) as string[]
         if (!account) return json(res, 200, [])

@@ -23,6 +23,10 @@ const APP_DATA = path.join(app.getPath('appData'), '.skyyclient')
 const SKINS_DIR = path.join(APP_DATA, 'skins')
 const INDEX_FILE = path.join(SKINS_DIR, 'index.json')
 
+// IDs se generan con crypto.randomUUID() → sólo hex + guiones. Cualquier otra cosa
+// (p. ej. "../..") es un intento de path traversal y se rechaza en skinPath().
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 function ensureDir() {
   try {
     fs.mkdirSync(SKINS_DIR, { recursive: true })
@@ -65,6 +69,7 @@ function writeIndex(index: SkinsIndex) {
 }
 
 function skinPath(id: string) {
+  if (!UUID_RE.test(id)) throw new Error('Skin id inválido')
   return path.join(SKINS_DIR, `${id}.png`)
 }
 
@@ -130,7 +135,10 @@ function saveSkin(input: { name: string; model: SkinModel; data: ArrayBuffer }):
 }
 
 function deleteSkin(id: string): void {
+  if (!UUID_RE.test(id)) throw new Error('Skin id inválido')
   const index = readIndex()
+  const exists = index.skins.some((s) => s.id === id)
+  if (!exists) return
   index.skins = index.skins.filter((s) => s.id !== id)
   if (index.active === id) index.active = index.skins[0]?.id ?? null
   writeIndex(index)

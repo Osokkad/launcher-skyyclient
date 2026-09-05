@@ -9,13 +9,21 @@ export function setUpdateSender(fn: (channel: string, payload: unknown) => void)
 }
 
 let updateDownloaded = false
+// Solo en memoria — evita spam de banner dentro de UNA sesión, pero permite
+// que el banner reaparezca en el próximo arranque. Persistirlo a disco (como
+// se intentó antes) tiene un efecto no deseado: si el user cierra el banner
+// sin actualizar, o descarga sin instalar, en el siguiente arranque nunca
+// vuelve a aparecer el prompt para instalar la versión pendiente.
 let lastNotifiedVersion: string | null = null
 let downloadingVersion: string | null = null
 
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
-  autoUpdater.allowPrerelease = true
+  // Antes estaba en `true` — v2.0.0-beta subido por error hizo que
+  // electron-updater eligiera ese release por semver (2.0.0-beta > 1.5.2) y
+  // v1.5.2 nunca se propuso como update. Con `false`, sólo canal stable.
+  autoUpdater.allowPrerelease = false
   autoUpdater.allowDowngrade = false
 
   autoUpdater.requestHeaders = {
@@ -110,11 +118,20 @@ export function registerUpdateIpc() {
 
   ipcMain.handle('updates:download', async () => {
     if (!app.isPackaged) return false
+    const attempted = lastNotifiedVersion
+    downloadingVersion = attempted
     try {
-      downloadingVersion = lastNotifiedVersion
       await autoUpdater.downloadUpdate()
       return true
-    } catch {
+    } catch (err) {
+      // Antes: dejábamos `downloadingVersion` seteado aunque la descarga fallara,
+      // y `updateDownloaded` seguía en false. Resultado: el botón "Instalar" en
+      // el renderer no hacía nada porque `updates:install` es no-op cuando
+      // `updateDownloaded === false`. Ahora reseteamos y avisamos al renderer.
+      downloadingVersion = null
+      const msg = err instanceof Error ? err.message : String(err)
+      emitLog('ERROR', `Descarga de update falló: ${msg}`)
+      sendToRenderer('update:error', { message: msg })
       return false
     }
   })

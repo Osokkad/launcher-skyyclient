@@ -6,7 +6,7 @@ import {
   Navigate,
 } from 'react-router-dom'
 import { useSkyyStore } from '@/store'
-import { TitleBar } from '@/components/launcher/TitleBar'
+import { TitleBar, WindowControlsBar } from '@/components/launcher/TitleBar'
 import { Sidebar } from '@/components/launcher/Sidebar'
 import { ToastContainer } from '@/components/common/ToastContainer'
 import { SkyyLoader } from '@/components/common/SkyyLoader'
@@ -29,6 +29,7 @@ function Shell({ children, version }: { children: React.ReactNode; version: stri
   return (
     <div className="h-screen flex flex-col bg-[#000000] overflow-hidden relative">
       <TitleBar />
+      <WindowControlsBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex-1 overflow-y-auto bg-[#080808]">

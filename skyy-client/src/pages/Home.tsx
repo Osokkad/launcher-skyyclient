@@ -9,6 +9,8 @@ import {
   Loader2,
   Search,
   Square,
+  Users,
+  UserPlus,
 } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { toast } from '@/store/toast'
@@ -176,25 +178,27 @@ export default function Home() {
           <img
             src={inicioFoto}
             alt=""
-            className="absolute inset-0 w-full h-full object-cover"
-            style={{ filter: 'brightness(1.05)' }}
+            className="absolute inset-0 w-full h-full object-cover object-center-top"
+            style={{ filter: 'brightness(1.05)', objectPosition: 'center 50%' }}
           />
           {/* Bottom fade */}
           <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#080808] to-transparent" />
         </div>
 
         {/* Controls container */}
-        <div className="absolute inset-0 z-10 flex items-end justify-between p-6 gap-4">
+        <div className="absolute inset-0 z-10 flex items-center justify-center p-6 gap-4">
           {/* Play button with arrow */}
           <div ref={dropdownRef} className="relative">
             <div className="flex items-stretch rounded-lg overflow-hidden bg-skyy-gradient bg-[length:200%_200%] hover:bg-[position:100%_50%] shadow-lg shadow-skyy-violet/30 transition-all duration-300 hover:shadow-glow">
-              {/* Main play */}
+              {/* Main play — subtitulo con la version activa integrado al boton
+                  para que la info "que voy a lanzar" viva junto al CTA principal,
+                  en vez de estar duplicada en un texto suelto a la derecha. */}
               <button
                 onClick={handlePlay}
                 disabled={!!launching}
-                className="px-14 py-4 text-white font-extrabold text-3xl tracking-[0.18em] transition-colors disabled:opacity-70"
+                className="px-14 py-3 text-white font-extrabold transition-colors disabled:opacity-70 text-left"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 text-3xl tracking-[0.18em] leading-none">
                   {launching ? (
                     <Loader2 size={28} className="animate-spin" />
                   ) : gameRunning ? (
@@ -203,6 +207,13 @@ export default function Home() {
                     <PlayIcon size={28} fill="currentColor" />
                   )}
                   {launching ? 'DESCARGANDO...' : gameRunning ? 'DETENER' : 'JUGAR'}
+                </div>
+                <div className="mt-1.5 pl-[40px] text-[10px] font-bold tracking-[0.18em] text-white/75 uppercase leading-none">
+                  {gameRunning
+                    ? `En curso · ${gameVersionId ?? '—'}`
+                    : lastVersion
+                      ? `Ultima jugada · ${lastVersion}`
+                      : 'Elegi una version'}
                 </div>
               </button>
               {/* Arrow toggle */}
@@ -393,31 +404,38 @@ export default function Home() {
               </div>
             )}
           </div>
-
-          {/* Current / last version indicator */}
-          <div className="text-right pointer-events-none select-none">
-            <div className="text-sm uppercase tracking-[0.2em] text-white font-semibold">
-              {gameRunning ? 'Jugando' : 'Ultima jugada'}
-            </div>
-            <div className="font-minecraft text-3xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] tracking-wide">
-              {gameRunning ? (gameVersionId ?? '') : (lastVersion ?? '—')}
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-2">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* News */}
-          <div className="lg:col-span-2">
-            <h2 className="font-minecraft text-lg text-skyy-text mb-3 tracking-wide">
-              Noticias
-            </h2>
-            <div className="space-y-3">
+      {/* Content — flex-1 + flex-col para que las tarjetas llenen todo el alto
+          disponible en vez de dejar un vacio grande abajo. */}
+      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+          {/* Noticias — columna principal, tarjeta que ocupa toda la altura */}
+          <div className="flex flex-col min-h-0">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-minecraft text-lg text-skyy-text tracking-wide">
+                Noticias
+              </h2>
+              <button
+                onClick={() => navigate('/novedades')}
+                className="text-[11px] font-bold tracking-wider uppercase text-skyy-violet hover:text-white transition-colors"
+              >
+                Ver todas →
+              </button>
+            </div>
+            <div className="flex-1 flex flex-col gap-3 min-h-[280px]">
               {news.length === 0 ? (
-                <div className="rounded-xl bg-skyy-surface border border-black p-8 text-center text-skyy-muted text-sm">
-                  No hay noticias disponibles.
+                <div className="flex-1 rounded-xl bg-skyy-surface border border-black flex flex-col items-center justify-center gap-3 p-8 text-center">
+                  <div className="w-14 h-14 rounded-full bg-skyy-violet/10 border border-skyy-violet/20 flex items-center justify-center">
+                    <Newspaper size={22} className="text-skyy-violet/60" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-skyy-text mb-1">Sin noticias por ahora</div>
+                    <div className="text-xs text-skyy-muted max-w-[240px]">
+                      Cuando el equipo publique novedades vas a verlas aca.
+                    </div>
+                  </div>
                 </div>
               ) : (
                 news.slice(0, 5).map((n) => (
@@ -453,20 +471,47 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Redes sociales */}
-          <div>
-            <h2 className="font-minecraft text-lg text-skyy-text mb-3 tracking-wide">
-              Redes sociales
-            </h2>
-            <div className="grid grid-cols-6 gap-2">
-              <SocialLink href="https://youtube.com/@TuCanal" icon={<YoutubeIcon />} label="YouTube" color="hover:bg-red-500/20 hover:text-red-400" />
-              <SocialLink href="https://www.instagram.com/skyyclient" icon={<InstagramIcon />} label="Instagram" color="hover:bg-pink-500/20 hover:text-pink-400" />
-              <SocialLink href="https://www.tiktok.com/@skyyclient_oficial1?lang=es" icon={<TiktokIcon />} label="TikTok" color="hover:bg-white/10 hover:text-white" />
-              <SocialLink href="https://twitter.com/tuusuario" icon={<TwitterIcon />} label="Twitter" color="hover:bg-sky-500/20 hover:text-sky-400" />
-              <SocialLink href="https://facebook.com/tuusuario" icon={<FacebookIcon />} label="Facebook" color="hover:bg-blue-500/20 hover:text-blue-400" />
-              <SocialLink href="https://discord.gg/8BAfv3c4eJ" icon={<DiscordIcon />} label="Discord" color="hover:bg-[#5865F2]/20 hover:text-[#5865F2]" />
+          {/* Amigos en línea */}
+          <div className="flex flex-col min-h-0">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-minecraft text-lg text-skyy-text tracking-wide">
+                Amigos
+              </h2>
+              <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-400">
+                0 en línea
+              </span>
+            </div>
+            <div className="flex-1 rounded-xl bg-skyy-surface border border-black flex flex-col overflow-hidden">
+              {/* Buscador */}
+              <div className="px-4 pt-4 pb-3">
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-skyy-muted" />
+                  <input
+                    placeholder="Buscar amigos..."
+                    className="w-full bg-black/40 border border-black rounded-lg pl-9 pr-3 py-2 text-xs text-skyy-text placeholder-skyy-muted focus:outline-none focus:border-skyy-violet/50 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Lista de amigos */}
+              <div className="flex-1 flex flex-col items-center justify-center gap-3 px-4 pb-6 text-center min-h-[280px]">
+                <div className="w-14 h-14 rounded-full bg-skyy-violet/10 border border-skyy-violet/20 flex items-center justify-center">
+                  <Users size={22} className="text-skyy-violet/60" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-skyy-text mb-1">Sin amigos conectados</div>
+                  <div className="text-xs text-skyy-muted max-w-[200px]">
+                    Cuando tus amigos estén en línea los vas a ver acá.
+                  </div>
+                </div>
+                <button className="mt-2 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-skyy-violet/15 text-skyy-violet text-xs font-semibold hover:bg-skyy-violet/25 transition-colors">
+                  <UserPlus size={14} />
+                  Agregar amigo
+                </button>
+              </div>
             </div>
           </div>
+
         </div>
       </div>
     </div>

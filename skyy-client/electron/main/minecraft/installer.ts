@@ -1,11 +1,28 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 import { getVersionsDir, getLibrariesDir, getAssetsDir, getVersionManifestUrl } from './versions'
 import { downloadFile } from './downloader'
 import { extractNatives } from './unzip'
 import { evalRules, nativeClassifier, currentOs, nativeLibApplies } from './platform'
 import { emitLog } from '../console'
 import type { InstalledVersion } from '../../../src/types'
+
+// Verifica que el archivo en `filePath` matchee `expectedSha1`. Antes chequeábamos
+// sólo `existsSync`, que trataba como "instalado" a cualquier archivo parcial que
+// hubiera quedado en disco (por SIGKILL del proceso, disco lleno, etc.). Resultado:
+// la JVM crasheaba con Invalid class file y "reinstalar" no arreglaba nada
+// porque el jar corrupto ya existía y el installer lo saltaba.
+function fileMatchesSha1(filePath: string, expectedSha1: string | undefined): boolean {
+  if (!expectedSha1) return true // Mojang no siempre trae sha1 — no podemos verificar
+  try {
+    const buf = fs.readFileSync(filePath)
+    const actual = crypto.createHash('sha1').update(buf).digest('hex')
+    return actual.toLowerCase() === expectedSha1.toLowerCase()
+  } catch {
+    return false
+  }
+}
 
 interface Artifact {
   url: string
@@ -28,8 +45,8 @@ interface LibraryManifest {
 interface VersionManifest {
   id: string
   downloads: {
-    client?: { url: string; size: number }
-    server?: { url: string; size: number }
+    client?: { url: string; size: number; sha1?: string }
+    server?: { url: string; size: number; sha1?: string }
   }
   libraries?: LibraryManifest[]
   assetIndex?: { id: string; url: string; sha1?: string }
@@ -60,13 +77,19 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
     const json = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as VersionManifest
 
     if (json.downloads?.client?.url) {
-      emitLog('INFO', `Downloading client jar: ${id}`)
-      await downloadFile(json.downloads.client.url, jarPath, {
-        taskId: `${taskId}-jar`,
-        name: `${id} (client)`,
-        category: 'client',
-        expectedSize: json.downloads.client.size,
-      })
+      const clientSha1 = json.downloads.client.sha1
+      const clientNeeded =
+        !fs.existsSync(jarPath) || !fileMatchesSha1(jarPath, clientSha1)
+      if (clientNeeded) {
+        emitLog('INFO', `Downloading client jar: ${id}`)
+        try { fs.unlinkSync(jarPath) } catch { /* ignore */ }
+        await downloadFile(json.downloads.client.url, jarPath, {
+          taskId: `${taskId}-jar`,
+          name: `${id} (client)`,
+          category: 'client',
+          expectedSize: json.downloads.client.size,
+        })
+      }
     }
 
     // 3. Download libraries (rules-aware) + extract natives
@@ -88,7 +111,11 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
         const relPath = classifierArtifact.path ?? `${lib.name}-${classifier}.jar`
         const classifierJar = path.join(libsDir, relPath)
         try {
-          if (!fs.existsSync(classifierJar)) {
+          const needsDownload =
+            !fs.existsSync(classifierJar) ||
+            !fileMatchesSha1(classifierJar, classifierArtifact.sha1)
+          if (needsDownload) {
+            try { fs.unlinkSync(classifierJar) } catch { /* ignore */ }
             await downloadFile(classifierArtifact.url, classifierJar, {
               taskId: `${taskId}-native-${libCount}`,
               name: `${lib.name} (natives)`,
@@ -110,7 +137,10 @@ export async function installVersion(id: string): Promise<InstalledVersion> {
       if (modernNative === false) continue
 
       const dest = path.join(libsDir, artifact.path ?? lib.name.replace(/:/g, '_') + '.jar')
-      if (!fs.existsSync(dest)) {
+      const libNeedsDownload =
+        !fs.existsSync(dest) || !fileMatchesSha1(dest, artifact.sha1)
+      if (libNeedsDownload) {
+        try { fs.unlinkSync(dest) } catch { /* ignore */ }
         await downloadFile(artifact.url, dest, {
           taskId: `${taskId}-lib-${libCount}`,
           name: `${lib.name} (libraries)`,

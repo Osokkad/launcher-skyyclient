@@ -75,6 +75,11 @@ function findJavaInDir(dir: string): string | null {
     const nested = path.join(dir, e, 'bin', exe)
     if (fs.existsSync(nested)) return nested
     const nested2 = path.join(dir, e)
+    // Guard: si `nested2` es un archivo suelto (ej. `.download-17.zip` residual),
+    // readdirSync tira ENOTDIR y `listInstalledRuntimes` explota entera.
+    try {
+      if (!fs.statSync(nested2).isDirectory()) continue
+    } catch { continue }
     for (const sub of fs.readdirSync(nested2)) {
       const deep = path.join(nested2, sub, 'bin', exe)
       if (fs.existsSync(deep)) return deep
@@ -118,7 +123,7 @@ export function listCompatibleRuntimes(requiredMajor: number): JavaRuntime[] {
   return listInstalledRuntimes().filter((r) => r.major === want)
 }
 
-async function resolveDownloadUrl(major: number): Promise<string> {
+async function resolveDownloadUrl(major: number): Promise<{ url: string; kind: 'zip' | 'targz' }> {
   const feature = featureVersion(major)
   const os = platformName()
   const arch = archName()
@@ -126,15 +131,27 @@ async function resolveDownloadUrl(major: number): Promise<string> {
     `https://api.adoptium.net/v3/assets/latest/${feature}/hotspot` +
     `?os=${os}&architecture=${arch}&image_type=jdk&vendor=eclipse`
   emitLog('INFO', `Resolving Java ${feature} download from Adoptium`)
-  const res = await fetch(url, { headers: { 'user-agent': 'skyy-client/1.0' } })
+  const res = await fetch(url, {
+    headers: { 'user-agent': 'skyy-client/1.0' },
+    signal: AbortSignal.timeout(15_000),
+  })
   if (!res.ok) throw new Error(`Adoptium API failed: ${res.status}`)
   const assets = (await res.json()) as AdoptiumAsset[]
-  const zipAsset = assets.find(
-    (a) => a.binary.architecture === arch && a.binary.package.link.endsWith('.zip')
+
+  // Windows entrega .zip. Linux/mac entregan .tar.gz — antes filtrábamos
+  // sólo .zip y en no-Windows caía al fallback assets[0] (que es .tar.gz),
+  // después extractZip explotaba con "no es un zip válido".
+  const wantZip = process.platform === 'win32'
+  const preferred = assets.find(
+    (a) => a.binary.architecture === arch && (wantZip
+      ? a.binary.package.link.endsWith('.zip')
+      : /\.(tar\.gz|tgz)$/i.test(a.binary.package.link))
   )
-  const chosen = zipAsset ?? assets[0]
-  if (!chosen?.binary?.package?.link) throw new Error('No Adoptium asset available')
-  return chosen.binary.package.link
+  const chosen = preferred ?? assets[0]
+  const link = chosen?.binary?.package?.link
+  if (!link) throw new Error('No Adoptium asset available')
+  const kind: 'zip' | 'targz' = link.endsWith('.zip') ? 'zip' : 'targz'
+  return { url: link, kind }
 }
 
 /**
@@ -151,14 +168,15 @@ export async function ensureJavaRuntime(major: number): Promise<JavaRuntime | nu
 
   const feature = featureVersion(major)
   const targetDir = path.join(getJavaDir(), String(feature))
-  const dlUrl = await resolveDownloadUrl(major)
+  const dl = await resolveDownloadUrl(major)
 
-  const archivePath = path.join(getJavaDir(), `.download-${feature}.zip`)
+  const ext = dl.kind === 'zip' ? 'zip' : 'tar.gz'
+  const archivePath = path.join(getJavaDir(), `.download-${feature}.${ext}`)
   fs.mkdirSync(targetDir, { recursive: true })
 
-  emitLog('INFO', `Downloading Java ${feature} runtime...`)
+  emitLog('INFO', `Downloading Java ${feature} runtime (${dl.kind})...`)
   try {
-    await downloadFile(dlUrl, archivePath, {
+    await downloadFile(dl.url, archivePath, {
       taskId: `java-${feature}`,
       name: `Java ${feature} runtime`,
       category: 'java',
@@ -169,12 +187,20 @@ export async function ensureJavaRuntime(major: number): Promise<JavaRuntime | nu
   }
 
   try {
-    const buffer = fs.readFileSync(archivePath)
-    extractZip(buffer, targetDir, [])
+    if (dl.kind === 'zip') {
+      const buffer = fs.readFileSync(archivePath)
+      extractZip(buffer, targetDir, [])
+    } else {
+      // mac/linux: usamos tar del sistema (built-in en ambos, no requiere dep npm).
+      const r = childProcess.spawnSync('tar', ['-xzf', archivePath, '-C', targetDir], {
+        stdio: 'ignore',
+      })
+      if (r.status !== 0) throw new Error(`tar exited ${r.status}`)
+    }
     fs.rmSync(archivePath, { force: true })
   } catch (error) {
     emitLog('ERROR', `Java extraction failed: ${error instanceof Error ? error.message : String(error)}`)
-    fs.rmSync(archivePath, { force: true })
+    try { fs.rmSync(archivePath, { force: true }) } catch { /* ignore */ }
     return null
   }
 

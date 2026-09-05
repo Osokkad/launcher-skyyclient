@@ -40,6 +40,7 @@ export async function fetchOptifineVersions(): Promise<OptifineVersion[]> {
     emitLog('INFO', 'Obteniendo versiones de OptiFine (scraping)')
     const res = await fetch(OPTIFINE_DOWNLOADS_URL, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
+      signal: AbortSignal.timeout(15_000),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
 

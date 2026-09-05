@@ -17,6 +17,13 @@ import type {
 // aquí evita duplicar el algoritmo MD5 en el renderer.
 const PLACEHOLDER_UUID = '00000000-0000-0000-0000-000000000000'
 
+// Guard para no re-suscribirse a los streams del main en cada bootstrap().
+// Con HMR/StrictMode/re-mount del provider, bootstrap se llamaba N veces y
+// cada listener quedaba registrado N veces: logs duplicados y setGameRunning
+// invocado varias veces por evento. Como no tenemos handle de unsubscribe
+// (la API preload sólo expone on*), usamos un flag idempotente.
+let streamsSubscribed = false
+
 interface SkyyState {
   // bootstrap state
   initialized: boolean
@@ -132,10 +139,13 @@ export const useSkyyStore = create<SkyyState>((set, get) => ({
         initialized: true,
       })
 
-      // Subscribe to streams
-      window.skyy.onConsoleLog?.((entry) => get().addLog(entry))
-      window.skyy.onGameState?.((state) => get().setGameRunning(state.running, state.versionId))
-      window.skyy.onNewsUpdate?.((fresh) => get().setNews(fresh as NewsItem[]))
+      // Subscribe to streams — sólo la primera vez, ver comentario en streamsSubscribed
+      if (!streamsSubscribed) {
+        streamsSubscribed = true
+        window.skyy.onConsoleLog?.((entry) => get().addLog(entry))
+        window.skyy.onGameState?.((state) => get().setGameRunning(state.running, state.versionId))
+        window.skyy.onNewsUpdate?.((fresh) => get().setNews(fresh as NewsItem[]))
+      }
     } catch (error) {
       console.error('bootstrap error', error)
       set({

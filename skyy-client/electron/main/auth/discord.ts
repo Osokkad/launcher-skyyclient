@@ -29,11 +29,13 @@ function avatarUrl(userId: string, avatarHash: string): string {
 }
 
 export async function discordLogin(): Promise<MicrosoftAccount | null> {
+  let server: http.Server | null = null
   try {
     emitLog('INFO', 'Iniciando login con Discord')
 
-    const { port, server, waitForCode } = await startCallbackServer()
-    const redirectUri = `http://localhost:${port}/callback`
+    const started = await startCallbackServer()
+    server = started.server
+    const redirectUri = `http://localhost:${started.port}/callback`
 
     const authUrl =
       `https://discord.com/api/oauth2/authorize?` +
@@ -46,11 +48,10 @@ export async function discordLogin(): Promise<MicrosoftAccount | null> {
 
     await shell.openExternal(authUrl)
 
-    const code = await waitForCode
-    server.close()
+    const code = await started.waitForCode
 
     if (!code) {
-      emitLog('WARNING', 'Discord login cancelado o sin codigo')
+      emitLog('WARNING', 'Discord login cancelado, sin codigo o timeout')
       return null
     }
 
@@ -100,16 +101,24 @@ export async function discordLogin(): Promise<MicrosoftAccount | null> {
   } catch (error) {
     emitLog('ERROR', `Discord login failed: ${error instanceof Error ? error.message : String(error)}`)
     return null
+  } finally {
+    if (server) {
+      try { server.close() } catch { /* ya cerrado */ }
+    }
   }
 }
+
+// Timeout de 5 min: si el user no completa el flow, cerramos el server
+// para no dejar el puerto ocupado indefinidamente.
+const CALLBACK_TIMEOUT_MS = 5 * 60 * 1000
 
 function startCallbackServer(): Promise<{
   port: number
   server: http.Server
   waitForCode: Promise<string | null>
 }> {
-  return new Promise((resolve) => {
-    let codeResolver: (code: string | null) => void
+  return new Promise((resolve, reject) => {
+    let codeResolver: (code: string | null) => void = () => {}
     const codePromise = new Promise<string | null>((res) => {
       codeResolver = res
     })
@@ -125,6 +134,23 @@ function startCallbackServer(): Promise<{
         res.writeHead(404)
         res.end('Not found')
       }
+    })
+
+    // Timeout: si nunca llega el callback (user cerró el browser), resolvemos con null
+    // para que el finally del caller cierre el server y libere el puerto.
+    const timeout = setTimeout(() => {
+      emitLog('WARNING', 'Discord OAuth: timeout esperando callback')
+      codeResolver(null)
+    }, CALLBACK_TIMEOUT_MS)
+    codePromise.finally(() => clearTimeout(timeout))
+
+    // Sin este handler, un EADDRINUSE (puerto ocupado por un login previo que quedó vivo)
+    // termina como 'uncaughtException' y crashea el main process.
+    server.on('error', (err) => {
+      emitLog('ERROR', `Discord OAuth server error: ${err.message}`)
+      try { server.close() } catch { /* ignore */ }
+      codeResolver(null)
+      reject(err)
     })
 
     server.listen(REDIRECT_PORT, '127.0.0.1', () => {

@@ -42,8 +42,10 @@ export async function installModLoader(
 async function installFabric(minecraftVersion: string): Promise<boolean> {
   emitLog('INFO', `Installing Fabric for ${minecraftVersion}`)
 
-  // Get latest loader
-  const loaderResp = await fetch(`${FABRIC_META}/versions/loader/${minecraftVersion}`)
+  // Get latest loader — timeout de 15s, sin esto un DNS hang cuelga toda la install.
+  const loaderResp = await fetch(`${FABRIC_META}/versions/loader/${minecraftVersion}`, {
+    signal: AbortSignal.timeout(15_000),
+  })
   if (!loaderResp.ok) {
     emitLog('ERROR', `No Fabric loader available for ${minecraftVersion}`)
     return false
@@ -78,15 +80,25 @@ async function installFabric(minecraftVersion: string): Promise<boolean> {
     path.join(fabricDir, `${fabricVersionId}.json`)
   )
 
-  // Download the loader libraries into libraries dir
+  // Download the loader libraries into libraries dir.
+  //
+  // Maven path correcto es `{group}/{artifact}/{version}/{artifact}-{version}[-classifier].jar`
+  // No `{group}/{artifact}/{version}.jar` como armaba antes — con esa URL
+  // Fabric devolvía 404 en cada librería y la instalación quedaba rota para
+  // todos los users nuevos.
   const libraries = latest.launcherMeta.libraries ?? []
   const libsDir = path.join(getVersionsDir(), '..', 'libraries')
   for (const lib of libraries) {
-    const nameParts = lib.name.split(':')
-    const artifactPath = nameParts
-      .slice(0, -1)
-      .join('/')
-      .replace(/\./g, '/') + '/' + nameParts[nameParts.length - 1] + '.jar'
+    const parts = lib.name.split(':')
+    if (parts.length < 3) {
+      emitLog('WARNING', `Fabric lib con nombre inválido: ${lib.name}`)
+      continue
+    }
+    const [group, artifact, version, classifier] = parts
+    const filename = classifier
+      ? `${artifact}-${version}-${classifier}.jar`
+      : `${artifact}-${version}.jar`
+    const artifactPath = `${group.replace(/\./g, '/')}/${artifact}/${version}/${filename}`
     const dest = path.join(libsDir, artifactPath)
     if (fs.existsSync(dest)) continue
     const url = lib.url.replace(/\/$/, '') + '/' + artifactPath
@@ -130,10 +142,18 @@ async function installQuilt(minecraftVersion: string): Promise<boolean> {
 
 async function download(url: string, dest: string): Promise<void> {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
-  const res = await fetch(url, { headers: { 'user-agent': 'skyy-client/1.0' } })
+  const res = await fetch(url, {
+    headers: { 'user-agent': 'skyy-client/1.0' },
+    signal: AbortSignal.timeout(60_000),
+  })
   if (!res.ok) throw new Error(`Download failed (${res.status}): ${url}`)
   const buffer = Buffer.from(await res.arrayBuffer())
-  fs.writeFileSync(dest, buffer)
+  // Escribir a tmp y rename para no dejar el jar parcial en disco si algo
+  // falla — mismo patrón que downloader.ts. Sin esto, un lib parcial deja
+  // el classpath roto de forma silenciosa.
+  const tmp = dest + '.part'
+  fs.writeFileSync(tmp, buffer)
+  fs.renameSync(tmp, dest)
 }
 
 export function getModLoaderInstalledVersions(): string[] {

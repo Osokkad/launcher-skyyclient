@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { RefreshCw, Coffee, Database, Monitor, Check, AlertTriangle, Loader2, FolderOpen, Trash2 } from 'lucide-react'
+import { RefreshCw, Database, Monitor, Loader2, FolderOpen, Trash2, ExternalLink } from 'lucide-react'
 import { useSkyyStore } from '@/store'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { Button } from '@/components/ui/Button'
 import { toast } from '@/store/toast'
-import type { LauncherSettings, JavaRuntime } from '@/types'
+import type { LauncherSettings } from '@/types'
 import heroAjustes from '@/img/ajustes-hero.png'
 
 const RESOLUTIONS = [
@@ -31,23 +31,23 @@ export default function Settings() {
   const [systemRam, setSystemRam] = useState<number>(16)
   const [systemRes, setSystemRes] = useState<{ width: number; height: number }>({ width: 1920, height: 1080 })
 
-  const [bundled, setBundled] = useState<JavaRuntime[]>([])
-  const [systemJava, setSystemJava] = useState<Array<{ major: number; path: string }>>([])
   const [deletingVersion, setDeletingVersion] = useState<string | null>(null)
   const [deletingAll, setDeletingAll] = useState(false)
+  const [openingFolder, setOpeningFolder] = useState(false)
 
   useEffect(() => {
     void detectSystemInfo()
-    void refreshJava()
   }, [])
 
-  const refreshJava = async () => {
+  const handleOpenLauncherFolder = async () => {
+    setOpeningFolder(true)
     try {
-      const status = await window.skyy.getJavaRuntimes()
-      setBundled(status.runtimes)
-      setSystemJava(status.systemRuntimes)
+      await window.skyy.openAppFolder()
     } catch {
-      // ignore
+      toast.error('No se pudo abrir la carpeta')
+    } finally {
+      // Delay chico para que el spinner no parpadee — abrir el explorador es instantáneo
+      setTimeout(() => setOpeningFolder(false), 400)
     }
   }
 
@@ -159,63 +159,40 @@ export default function Settings() {
 
       <div className="flex-1 overflow-y-auto px-6 pb-6 pt-6 flex flex-col gap-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Java runtime — solo informativo, la descarga es automatica al jugar */}
+          {/* Carpeta del launcher — abre %APPDATA%/.skyyclient en el explorador */}
           <GlassPanel className="p-6">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-9 h-9 rounded-xl bg-skyy-violet/15 border border-skyy-violet/20 flex items-center justify-center">
-                <Coffee size={18} className="text-skyy-violet" />
+                <FolderOpen size={18} className="text-skyy-violet" />
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-black text-skyy-text tracking-wider">JAVA</h3>
-                <p className="text-xs text-skyy-muted">Se descarga automaticamente cuando jugas una version que lo necesita</p>
+                <h3 className="text-base font-black text-skyy-text tracking-wider">CARPETA DEL LAUNCHER</h3>
+                <p className="text-xs text-skyy-muted">Datos del juego, mods, skins y logs</p>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={<RefreshCw size={13} />}
-                onClick={() => void refreshJava()}
-              >
-                Refrescar
-              </Button>
             </div>
 
             <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
-              <div className="text-xs text-skyy-muted mb-2">Instalados en el launcher</div>
-              {bundled.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {bundled.map((r) => (
-                    <div
-                      key={r.major}
-                      className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5"
-                    >
-                      <Check size={14} className="text-emerald-400" />
-                      <span className="text-xs font-bold text-skyy-text">{r.name}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-xs text-skyy-muted">
-                  <AlertTriangle size={14} className="text-amber-400" />
-                  Ninguno instalado todavia. Al jugar cualquier version, el launcher bajara el Java que necesite.
-                </div>
-              )}
+              <div className="text-xs text-skyy-muted mb-1.5">Ubicacion</div>
+              <div className="text-xs font-mono text-skyy-text truncate select-all">
+                %APPDATA%\.skyyclient
+              </div>
             </div>
 
-            <div className="rounded-xl bg-white/[0.03] p-4">
-              <div className="text-xs text-skyy-muted mb-2">Java del sistema</div>
-              {systemJava.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                  {systemJava.map((j, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-skyy-text">
-                      <span className="font-bold">Java {j.major}</span>
-                      <span className="text-[10px] text-skyy-muted truncate font-mono">{j.path}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-xs text-skyy-muted">No se encontro Java en el sistema.</div>
-              )}
+            <div className="rounded-xl bg-white/[0.03] p-4 mb-4">
+              <div className="text-xs text-skyy-muted leading-relaxed">
+                Aca viven las versiones instaladas, los mods, las skins, las capturas y los logs
+                del launcher. Utiles si necesitas hacer un backup o revisar algo manualmente.
+              </div>
             </div>
+
+            <Button
+              className="w-full"
+              icon={openingFolder ? <Loader2 size={15} className="animate-spin" /> : <ExternalLink size={15} />}
+              onClick={() => void handleOpenLauncherFolder()}
+              disabled={openingFolder}
+            >
+              {openingFolder ? 'Abriendo...' : 'Abrir carpeta'}
+            </Button>
           </GlassPanel>
 
           {/* Right stack: Memory + Resolution */}
